@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Commande - Mirage Voyages</title>
+  <link rel="stylesheet" href="index.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body id="main-body">
+  <!-- ===== HEADER ===== -->
+  <header class="site-header">
+    <div class="header-item">
+      <a href="/" class="logo">
+        <img src="/Images/LogoMirage2.png" alt="Logo Mirage Voyages" />
+      </a>
+  
+      <!-- Zone droite -->
+      <div class="header-actions">
+        <a href="/login.html" class="action-button">
+          <i class="fas fa-user-circle"></i> Espace Client
+        </a>
+  
+        <div class="search-wrapper">
+          <input type="text" id="search" placeholder="Votre destination de rêve..." aria-label="Barre de recherche" />
+          <button class="search-btn" aria-label="Rechercher">
+            <i class="fas fa-search"></i>
+          </button>
+        </div>
+  
+        <a href="/commande.html" id="cartButton" class="cart-btn" aria-label="Panier">
+          <i class="fas fa-shopping-cart"></i>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== CONTENU PRINCIPAL ===== -->
+  <main class="checkout-section">
+    <div class="checkout-container">
+      <h1>Finalisez votre commande</h1>
+      <p>Remplissez les informations nécessaires pour compléter votre réservation</p>
+
+      <div class="checkout-grid">
+        <!-- Colonne gauche - Récapitulatif et paiement -->
+        <div class="checkout-summary">
+          <section class="order-summary">
+            <h2><i class="fas fa-shopping-bag"></i> Votre séjour</h2>
+            <div class="summary-item">
+              <div class="item-image">
+                <img src="/Images/BoraBora.jpeg" alt="Bora Bora">
+              </div>
+              <div class="item-details">
+                <h3>Séjour à Bora Bora</h3>
+                <p>7 nuits - Hôtel Le Paradis</p>
+                <p>2 adultes, 1 enfant</p>
+                <p class="item-price">2 499€</p>
+              </div>
+              <button class="item-remove" aria-label="Supprimer">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+
+            <div class="summary-totals">
+              <div class="total-row">
+                <span>Sous-total</span>
+                <span>2 499€</span>
+              </div>
+              <div class="total-row">
+                <span>Frais de service</span>
+                <span>49€</span>
+              </div>
+              <div class="total-row grand-total">
+                <span>Total</span>
+                <span>2 548€</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="payment-section">
+            <h2><i class="fas fa-credit-card"></i> Moyen de paiement</h2>
+            <div class="payment-methods">
+              <div class="payment-method active">
+                <i class="fab fa-cc-visa"></i>
+                <span>Carte bancaire</span>
+              </div>
+              <div class="payment-method">
+                <i class="fab fa-paypal"></i>
+                <span>PayPal</span>
+              </div>
+            </div>
+
+            <form class="payment-form">
+              <div class="form-group">
+                <label for="card-number">Numéro de carte</label>
+                <input type="text" id="card-number" placeholder="1234 5678 9012 3456" required>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="card-expiry">Date d'expiration</label>
+                  <input type="text" id="card-expiry" placeholder="MM/AA" required>
+                </div>
+                <div class="form-group">
+                  <label for="card-cvc">Cryptogramme</label>
+                  <input type="text" id="card-cvc" placeholder="CVC" required>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="card-name">Nom sur la carte</label>
+                <input type="text" id="card-name" placeholder="Nom Prénom" required>
+              </div>
+
+              <div class="form-group checkbox-group">
+                <input type="checkbox" id="save-card" checked>
+                <label for="save-card">Enregistrer cette carte pour mes prochains paiements</label>
+              </div>
+            </form>
+          </section>
+        </div>
+
+        <!-- Colonne droite - Informations client -->
+        <div class="customer-info">
+          <section class="customer-section">
+            <h2><i class="fas fa-user"></i> Informations personnelles</h2>
+            <form class="customer-form">
+              <div class="form-group">
+                <label for="first-name">Prénom</label>
+                <input type="text" id="first-name" value="Jean" required>
+              </div>
+
+              <div class="form-group">
+                <label for="last-name">Nom</label>
+                <input type="text" id="last-name" value="Dupont" required>
+              </div>
+
+              <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" value="jean.dupont@example.com" required>
+              </div>
+
+              <div class="form-group">
+                <label for="phone">Téléphone</label>
+                <input type="tel" id="phone" value="+33 6 12 34 56 78" required>
+              </div>
+
+              <div class="form-group">
+                <label for="address">Adresse</label>
+                <input type="text" id="address" value="15 Rue des Voyages" required>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="postal-code">Code postal</label>
+                  <input type="text" id="postal-code" value="75001" required>
+                </div>
+                <div class="form-group">
+                  <label for="city">Ville</label>
+                  <input type="text" id="city" value="Paris" required>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="country">Pays</label>
+                <select id="country" required>
+                  <option value="FR" selected>France</option>
+                  <option value="BE">Belgique</option>
+                  <option value="CH">Suisse</option>
+                  <option value="CA">Canada</option>
+                </select>
+              </div>
+
+              <div class="form-group checkbox-group">
+                <input type="checkbox" id="newsletter" checked>
+                <label for="newsletter">Recevoir les offres exclusives par email</label>
+              </div>
+
+              <div class="form-group checkbox-group">
+                <input type="checkbox" id="terms" required>
+                <label for="terms">J'accepte les <a href="/terms.html">conditions générales</a> et la <a href="/privacy.html">politique de confidentialité</a></label>
+              </div>
+            </form>
+          </section>
+
+          <button class="confirm-button" onclick="processPayment()">
+            <i class="fas fa-lock"></i> Payer maintenant
+          </button>
+
+          <div class="secure-payment">
+            <i class="fas fa-shield-alt"></i>
+            <span>Paiement sécurisé SSL</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer>
+    <div class="footer-content">
+      <div class="footer-column footer-logo">
+        <img src="/Images/LogoMirage2.png" alt="Logo Mirage Voyages" width="200" />
+        <p>Votre partenaire pour des vacances de rêve dans les plus beaux archipels du monde.</p>
+      </div>
+      <div class="footer-column">
+        <h3>Navigation</h3>
+        <ul>
+          <li><a href="/"><i class="fas fa-chevron-right"></i> Accueil</a></li>
+          <li><a href="/destinations.html"><i class="fas fa-chevron-right"></i> Destinations</a></li>
+          <li><a href="/services/index.html"><i class="fas fa-chevron-right"></i> Services</a></li>
+          <li><a href="/contact/index.html"><i class="fas fa-chevron-right"></i> Contact</a></li>
+        </ul>
+      </div>
+      <div class="footer-column">
+        <h3>Informations</h3>
+        <ul>
+          <li><a href="/about.html"><i class="fas fa-chevron-right"></i> À propos</a></li>
+          <li><a href="/terms.html"><i class="fas fa-chevron-right"></i> Conditions</a></li>
+          <li><a href="/privacy.html"><i class="fas fa-chevron-right"></i> Confidentialité</a></li>
+          <li><a href="/faq.html"><i class="fas fa-chevron-right"></i> FAQ</a></li>
+        </ul>
+      </div>
+      <div class="footer-column">
+        <h3>Contact</h3>
+        <ul>
+          <li><i class="fas fa-phone"></i> +33 1 23 45 67 89</li>
+          <li><i class="fas fa-envelope"></i> contact@mirage-voyages.com</li>
+          <li><i class="fas fa-map-marker-alt"></i> 123 Avenue des Îles, Paris</li>
+        </ul>
+        <h3>Suivez-nous</h3>
+        <div class="social-icons">
+          <a href="#" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+          <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+          <a href="#" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
+          <a href="#" aria-label="Pinterest"><i class="fab fa-pinterest-p"></i></a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; 2025 Mirage Voyages — Tous droits réservés</p>
+    </div>
+  </footer>
+
+  <!-- Bouton de chat flottant -->
+  <button id="chat-button" aria-label="Ouvrir le chat">
+    <i class="fas fa-comments"></i> Besoin d'aide?
+  </button>
+
+  <!-- Fenêtre de chat -->
+  <div id="chat-container">
+    <section id="chat-section">
+      <div class="chat-header">
+        <h2><i class="fas fa-umbrella-beach"></i> Assistant Mirage</h2>
+        <button id="close-chat" aria-label="Fermer le chat">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div id="chat-messages">
+        <div class="message assistant">
+          <div class="message-content">
+            Bonjour ! Je suis votre assistant virtuel Mirage. Comment puis-je vous aider avec votre commande aujourd'hui ?
+          </div>
+        </div>
+      </div>
+      <div class="chat-input-area">
+        <input type="text" id="chat-input" placeholder="Posez votre question..." />
+        <button id="send-message">
+          <i class="fas fa-paper-plane"></i>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Script JavaScript -->
+  <script src="script.js"></script>
+  <script>
+    function processPayment() {
+      // Simulation de traitement de paiement
+      alert('Paiement traité avec succès ! Merci pour votre commande.');
+      window.location.href = '/confirmation.html';
+    }
+  </script>
+</body>
+</html>

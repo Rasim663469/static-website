@@ -359,6 +359,8 @@ const adminMiddleware = async (ctx: Context, next: () => Promise<unknown>) => {
   }
 };
 
+
+
 // Route pour vérifier si un token admin est valide (utilisée par le frontend)
 router.get("/admin/check-auth", async (ctx) => {
   try {
@@ -387,6 +389,51 @@ router.get("/admin/check-auth", async (ctx) => {
       return;
     }
     
+    ctx.response.status = 200;
+    ctx.response.body = { 
+      authenticated: true, 
+      user: {
+        id: tokenData.clientId,
+        nom: tokenData.nom,
+        prenom: tokenData.prenom,
+        email: tokenData.email
+      }
+    };
+  } catch (error) {
+    ctx.response.status = 401;
+    ctx.response.body = { authenticated: false, error: "Token invalide" };
+  }
+});
+
+// Route pour vérifier si un token client est valide (utilisée par le frontend)
+router.get("/client/check-auth", async (ctx) => {
+  try {
+    const cookie = ctx.request.headers.get("cookie");
+    const authHeader = ctx.request.headers.get("Authorization");
+    
+    // Récupérer le token soit du cookie, soit du header Authorization
+    let authToken;
+    if (cookie?.includes("auth_token=")) {
+      authToken = cookie.split("; ").find(row => row.startsWith("auth_token="))?.split('=')[1];
+    } else if (authHeader?.startsWith("Bearer ")) {
+      authToken = authHeader.split(" ")[1];
+    }
+
+    if (!authToken) {
+      ctx.response.status = 401;
+      ctx.response.body = { authenticated: false, error: "Token manquant" };
+      return;
+    }
+
+    const tokenData = await verify(authToken, secretKey);
+
+    // Vérifier que ce n'est pas un admin uniquement (facultatif selon logique métier)
+    if (tokenData.isAdmin) {
+      ctx.response.status = 403;
+      ctx.response.body = { authenticated: false, error: "Accès réservé aux clients" };
+      return;
+    }
+
     ctx.response.status = 200;
     ctx.response.body = { 
       authenticated: true, 

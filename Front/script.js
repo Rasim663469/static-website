@@ -8,62 +8,27 @@
  * - Formulaire newsletter
  */
 document.addEventListener('DOMContentLoaded', function() {
-  // ----- MENU DE NAVIGATION -----
-  const toggleButton = document.getElementById('toggleButton');
-  const linksContainer = document.getElementById('linksContainer');
-  // Sélectionner l'élément image (si présent dans la nouvelle version)
-  const myImage = document.getElementById('myImage');
+  // ----- Verif
+  const cartBtn = document.getElementById("cartButton");
+  if (cartBtn) {
+    cartBtn.addEventListener("click", async (event) => {
+      event.preventDefault(); // Empêche la redirection par défaut
 
-  // Fonction pour changer la source de l'image avec animation (si utilisée)
-  function changeImage(newSrc) {
-    if (myImage) {
-      myImage.src = newSrc;
-    }
+      const isAuthenticated = await checkClientAuthentication();
+
+      if (isAuthenticated) {
+        window.location.href = "/commande.html";
+      } else {
+        localStorage.removeItem("auth_token");
+        window.location.href = "/login.html";
+      }
+    });
   }
 
-  toggleButton.addEventListener('click', function() {
-    // Si la classe 'hidden' est présente, on l'enlève et on déplie les liens
-    if (linksContainer.classList.contains('hidden')) {
-      linksContainer.classList.remove('hidden');
-      linksContainer.classList.add('show');
-      if (myImage) {
-        changeImage('/Images/lienRetourner.png');
-        linksContainer.classList.add('open'); // Ajouter la classe 'open'
-        linksContainer.style.maxHeight = linksContainer.scrollHeight + "px"; // On ajuste la hauteur en fonction du contenu
-      } else {
-        toggleButton.innerHTML = '<i class="fas fa-times"></i>';
-      }
-    } else {
-      // Sinon, on cache les liens
-      if (myImage) {
-        linksContainer.style.maxHeight = "0";
-        linksContainer.classList.remove('open'); // Retirer la classe 'open'
-        setTimeout(() => {
-          linksContainer.classList.add('hidden'); // Ajouter la classe 'hidden' après la transition
-        }, 500); // Correspond à la durée de l'animation de la transition
-        changeImage('/Images/lien2.png');
-      } else {
-        linksContainer.classList.remove('show');
-        linksContainer.classList.add('hidden');
-        toggleButton.innerHTML = '<i class="fas fa-bars"></i>';
-      }
-    }
-  });
+  
 
-  // Fermer le menu quand on clique en dehors
-  document.addEventListener('click', function(event) {
-    if (!toggleButton.contains(event.target) && !linksContainer.contains(event.target)) {
-      if (!linksContainer.classList.contains('hidden')) {
-        linksContainer.classList.remove('show');
-        linksContainer.classList.add('hidden');
-        if (!myImage) {
-          toggleButton.innerHTML = '<i class="fas fa-bars"></i>';
-        } else {
-          changeImage('/Images/lien2.png');
-        }
-      }
-    }
-  });
+
+  
 
   // ----- CARROUSEL DE DESTINATIONS -----
   const carouselSlide = document.querySelector('.carousel-slide');
@@ -403,3 +368,36 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 });
+
+async function checkClientAuthentication() {
+  const token = localStorage.getItem("auth_token");
+
+  if (!token) {
+    return false;
+  }
+
+  try {
+    const response = await fetch("http://localhost:3000/client/check-auth", {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json"
+      },
+      credentials: "include"
+    });
+
+    if (!response.ok) return false;
+
+    const data = await response.json();
+    if (data && data.authenticated) {
+      console.log("Utilisateur client authentifié");
+      return true;
+    } else {
+      return false;
+    }
+  } catch (error) {
+    console.error("Erreur lors de la vérification :", error);
+    return false;
+  }
+}
+
