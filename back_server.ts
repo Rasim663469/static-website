@@ -1,19 +1,134 @@
-// back_server.ts - Serveur API REST avec SQLite pour Mirage Voyages
-import { Application, Context, Router } from "https://deno.land/x/oak/mod.ts"; // version 17
-import { oakCors } from "https://deno.land/x/cors/mod.ts";
-import * as bcrypt from "https://deno.land/x/bcrypt/mod.ts";
-import { create, verify } from "https://deno.land/x/djwt/mod.ts";
-import db from "./db.ts";
+// back_server.ts - Serveur API REST avec PostgreSQL pour Mirage Voyages
+import { Application, Context, Router } from "https://deno.land/x/oak@v12.6.1/mod.ts";
+import { oakCors } from "https://deno.land/x/cors@v1.2.2/mod.ts";
+import * as bcrypt from "https://deno.land/x/bcrypt@v0.4.1/mod.ts";
+// Modification de la version de djwt pour résoudre le problème de TLS
+import { create, verify } from "https://deno.land/x/djwt@v2.9/mod.ts";
+import { Client } from "https://deno.land/x/postgres@v0.17.0/mod.ts";
+
+// Configuration PostgreSQL
+const POSTGRES_URL = Deno.env.get("POSTGRES_URL") || "postgres://mirages_voyages:rasim@localhost:5432/mirage_database";
+
+// Classe Database corrigée avec méthodes robustes
+class Database {
+  client: Client;
+  private connected: boolean = false;
+
+  constructor(connectionString: string) {
+    this.client = new Client(connectionString);
+  }
+
+  async connect() {
+    if (!this.connected) {
+      await this.client.connect();
+      this.connected = true;
+      console.log("Connected to PostgreSQL database");
+    }
+  }
+
+  async disconnect() {
+    if (this.connected) {
+      await this.client.end();
+      this.connected = false;
+      console.log("Disconnected from PostgreSQL database");
+    }
+  }
+
+  async queryEntries(query: string, params: any[] = []): Promise<any[]> {
+    await this.connect();
+    console.log(`Executing query: ${query}`);
+    console.log(`With params: ${JSON.stringify(params)}`);
+    
+    try {
+      // Utiliser queryObject au lieu de queryArray pour obtenir directement les résultats nommés
+      const result = await this.client.queryObject({ text: query, args: params });
+      console.log(`Query returned ${result.rows.length} rows`);
+      
+      // result.rows est déjà un tableau d'objets avec les noms de colonnes
+      return result.rows || [];
+    } catch (error) {
+      console.error("Error executing query:", error);
+      return [];
+    }
+  }
+
+  async queryEntry(query: string, params: any[] = []): Promise<any | null> {
+    const rows = await this.queryEntries(query, params);
+    return rows.length > 0 ? rows[0] : null;
+  }
+
+  async queryValue(query: string, params: any[] = []): Promise<any | null> {
+    await this.connect();
+    try {
+      const result = await this.client.queryArray({ text: query, args: params });
+      return result.rows.length > 0 && result.rows[0].length > 0 ? result.rows[0][0] : null;
+    } catch (error) {
+      console.error("Error executing queryValue:", error);
+      return null;
+    }
+  }
+
+  async execute(query: string, params: any[] = []): Promise<void> {
+    await this.connect();
+    try {
+      await this.client.queryArray("BEGIN");
+      console.log("Transaction started");
+      
+      await this.client.queryArray({ text: query, args: params });
+      console.log("Query executed within transaction");
+      
+      await this.client.queryArray("COMMIT");
+      console.log("Transaction committed successfully");
+    } catch (error) {
+      console.error("Error in transaction, rolling back:", error);
+      await this.client.queryArray("ROLLBACK");
+      throw error;
+    }
+  }
+  
+  async insertWithReturn(query: string, params: any[] = []): Promise<any> {
+    await this.connect();
+    try {
+      await this.client.queryArray("BEGIN");
+      console.log("Insert transaction started");
+      
+      const result = await this.client.queryObject({ text: query, args: params });
+      console.log("Insert executed:", result);
+      
+      await this.client.queryArray("COMMIT");
+      console.log("Insert transaction committed successfully");
+      
+      return result.rows.length > 0 ? result.rows[0] : null;
+    } catch (error) {
+      console.error("Error in insert transaction, rolling back:", error);
+      await this.client.queryArray("ROLLBACK");
+      throw error;
+    }
+  }
+}
+// Initialiser la base de données
+const db = new Database(POSTGRES_URL);
+console.log(POSTGRES_URL);
+
+// Vérification de la connexion à la base de données
+db.connect().then(() => {
+  console.log("✅ Connexion à la base de données réussie");
+  return db.queryValue("SELECT current_database(), current_user");
+}).then((result) => {
+  console.log(`Base de données: ${result[0]}, Utilisateur: ${result[1]}`);
+}).catch(error => {
+  console.error("❌ Erreur de connexion à la base de données:", error);
+});
 
 const router = new Router();
 const app = new Application();
 
 if (Deno.args.length < 1) {
-  console.log(`Usage: $ deno run --allow-net --allow-read --allow-write back_server.ts PORT [CERT_PATH KEY_PATH]`);
+  console.log(`Usage: $ deno run --allow-net --allow-read --allow-write --allow-env back_server.ts PORT [CERT_PATH KEY_PATH]`);
   Deno.exit();
 }
 
-const options = { port: Deno.args[0] };
+const options = { port: parseInt(Deno.args[0]) };
 
 if (Deno.args.length >= 3) {
   options.secure = true;
@@ -43,10 +158,10 @@ router.get("/", (ctx) => {
   ctx.response.body = "Mirage Voyages API";
 });
 
-// Route d'authentification
+// Route d'authentification modifiée pour Oak v12.6.1+
 router.post("/login", async (ctx) => {
   try {
-    const body = await ctx.request.body.json();
+    const body = await ctx.request.body().value;
     const { email, password } = body;
     console.log(`login attempt : ${email}`);
     
@@ -54,7 +169,7 @@ router.post("/login", async (ctx) => {
     const client = await db.queryEntry(`
       SELECT client_id, nom, prenom, email, mot_de_passe
       FROM clients
-      WHERE email = ?
+      WHERE email = $1
     `, [email]);
     
     // Vérifier si le client existe
@@ -74,7 +189,7 @@ router.post("/login", async (ctx) => {
     
     // Vérifier si l'utilisateur est un admin
     const admin = await db.queryEntry(`
-      SELECT * FROM admin WHERE email = ?
+      SELECT * FROM admin WHERE email = $1
     `, [email]);
     const isAdmin = Boolean(admin);
     
@@ -114,14 +229,32 @@ router.post("/login", async (ctx) => {
   }
 });
 
+// Route d'inscription modifiée pour Oak v12.6.1
 router.post("/register", async (ctx) => {
   try {
-    const body = await ctx.request.body.json();
+    // Nouvelle façon d'accéder au corps de la requête dans Oak v12.6.1+
+    const body = await ctx.request.body().value;
     const { nom, prenom, email, password, telephone, adresse, ville, code_postal, pays } = body;
+
+    console.log(`Tentative d'inscription pour: ${email}`);
+    
+    // Vérifier si l'email existe déjà
+    const existingClient = await db.queryEntry(`
+      SELECT client_id FROM clients WHERE email = $1
+    `, [email]);
+    
+    if (existingClient) {
+      console.log(`Email ${email} déjà utilisé`);
+      ctx.response.status = 409; // Conflict
+      ctx.response.body = { error: "Cet email est déjà utilisé" };
+      return;
+    }
 
     // Hasher le mot de passe
     const password_hash = await get_hash(password);
-    const values=[
+    
+    // Préparer les valeurs pour l'insertion
+    const values = [
       nom || "",
       prenom || "",
       email || "",
@@ -131,31 +264,49 @@ router.post("/register", async (ctx) => {
       ville || "",
       code_postal || "",
       pays || ""
-    ]
-    console.log(values)
-    // Insérer avec queryEntries au lieu de execute
-    db.queryEntries(`
+    ];
+    
+    console.log("Valeurs d'inscription:", values);
+    
+    // Utiliser la nouvelle méthode avec transaction explicite
+    const result = await db.insertWithReturn(`
       INSERT INTO clients (
         nom, prenom, email, mot_de_passe, telephone, adresse, ville, 
         code_postal, pays, date_inscription, newsletter
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), 1)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CURRENT_TIMESTAMP, TRUE)
       RETURNING client_id
     `, values);
     
-    // Récupérer l'ID du client créé
-    const newClient = db.queryEntry(`SELECT last_insert_rowid() as client_id`);
+    console.log(`Client inséré avec ID: ${result.client_id}`);
     
+    // Vérifier immédiatement que le client a bien été inséré
+    const verificationClient = await db.queryEntry(`
+    SELECT client_id, nom, prenom, email 
+    FROM clients 
+    WHERE client_id = $1
+   `, [result.client_id]);
+  
+    // Vérification plus sûre
+    if (verificationClient) {
+      console.log("Vérification après insertion:", verificationClient);
+    } else {
+      console.log("Avertissement: Client inséré mais non retrouvé lors de la vérification");
+    }
+
     ctx.response.status = 201;
     ctx.response.body = { 
       message: "Compte créé avec succès",
-      clientId: newClient.client_id
+      clientId: result.client_id
     };
   } catch (error) {
-    console.error("Erreur complète:", error);
+    console.error("Erreur complète lors de l'inscription:", error);
     ctx.response.status = 500;
-    ctx.response.body = { error: "Échec de la création du compte: " + error.message };
-  }
+    ctx.response.body = { 
+      error: "Échec de la création du compte", 
+      details: error.message
+    };
+    }
 });
 
 // Middleware pour vérifier le JWT
@@ -262,21 +413,25 @@ router.post("/logout", (ctx) => {
 
 router.get('/admin/stats', adminMiddleware, async (ctx) => {
   try {
+    // Récupération des statistiques depuis la base de données
     const totalReservations = await db.queryValue(`SELECT COUNT(*) FROM reservations`);
     const totalClients = await db.queryValue(`SELECT COUNT(*) FROM clients`);
-    const totalDestinations = await db.queryValue(`SELECT COUNT(*) FROM destinations WHERE est_actif = 1`);
-    const totalRevenues = await db.queryValue(`SELECT SUM(prix_total) FROM reservations WHERE statut = 'Confirmée'`) || 0;
+    const totalDestinations = await db.queryValue(`SELECT COUNT(*) FROM destinations WHERE est_actif = TRUE`);
+    const totalRevenues = await db.queryValue(`SELECT COALESCE(SUM(prix_total), 0) FROM reservations WHERE statut = 'Confirmée'`);
+
+    // Conversion des valeurs BigInt en Number pour sérialisation JSON
+    const formattedStats = {
+      totalReservations: Number(totalReservations),
+      totalClients: Number(totalClients),
+      totalDestinations: Number(totalDestinations),
+      totalRevenues: Number(totalRevenues)
+    };
 
     // Logs pour débogage
-    console.log(`Stats adminPanel: ${totalReservations} réservations, ${totalClients} clients`);
+    console.log(`Stats adminPanel: ${formattedStats.totalReservations} réservations, ${formattedStats.totalClients} clients`);
 
     ctx.response.status = 200;
-    ctx.response.body = {
-        totalReservations,
-        totalClients,
-        totalDestinations,
-        totalRevenues
-    };
+    ctx.response.body = formattedStats;
   } catch (error) {
     console.error("Erreur lors de la récupération des statistiques:", error);
     ctx.response.status = 500;
@@ -286,7 +441,7 @@ router.get('/admin/stats', adminMiddleware, async (ctx) => {
 
 router.get('/admin/reservations/recentes', adminMiddleware, async (ctx) => {
   try {
-    // Ajout du await pour s'assurer que la requête est complétée
+    // Adaptation pour PostgreSQL: concaténation de chaînes avec ||
     const reservations = await db.queryEntries(`
       SELECT 
         r.reservation_id as id, 
@@ -359,5 +514,18 @@ app.use(oakCors({
 
 app.use(router.routes());
 app.use(router.allowedMethods());
+
+// Gérer la déconnexion propre de la base de données lors de l'arrêt de l'application
+Deno.addSignalListener("SIGINT", async () => {
+  console.log("Arrêt du serveur...");
+  await db.disconnect();
+  Deno.exit(0);
+});
+
+Deno.addSignalListener("SIGTERM", async () => {
+  console.log("Arrêt du serveur...");
+  await db.disconnect();
+  Deno.exit(0);
+});
 
 await app.listen(options);

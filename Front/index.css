@@ -1330,63 +1330,207 @@ input::placeholder {
 .custom-trip-content .cta-button:hover {
   background-color: var(--primary-hover-color, #0056b3);
 }
+/* Styles spécifiques pour la page Bora Bora */
 
+/* Hero section avec image de fond */
 .destination-hero {
   position: relative;
   width: 100%;
-  height: 400px;
+  height: 500px;
   overflow: hidden;
+  margin-top: 80px; /* Pour laisser de l'espace pour le header fixe */
+  background-image: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)), url('/Images/bora-bora.jpg');
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  align-items: flex-end;
 }
 
-.hero-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+/* En cas d'absence d'image, nous utilisons un dégradé de couleur */
+.destination-hero::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(to right, rgba(12, 184, 182, 0.6), rgba(0, 119, 182, 0.4));
+  z-index: 1;
 }
 
 .hero-overlay {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 30px;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.6), transparent);
+  position: relative;
+  z-index: 2;
+  padding: 40px;
+  width: 100%;
+  text-align: center;
   color: white;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.6), transparent);
 }
 
+.hero-overlay h2 {
+  font-size: 3.5rem;
+  font-weight: 800;
+  margin-bottom: 10px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+
+.hero-overlay p {
+  font-size: 1.5rem;
+  margin-bottom: 0;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+}
+
+/* Section détails */
 .destination-details {
-  padding: 60px 20px;
-  background-color: #fff;
-  text-align: center;
+  padding: 80px 0;
+  background-color: rgba(255, 255, 255, 0.95);
 }
 
 .details-container {
-  max-width: 800px;
+  max-width: 900px;
   margin: 0 auto;
+  padding: 0 20px;
+  text-align: center;
 }
 
+.details-container h2 {
+  font-size: 2.2rem;
+  color: var(--dark);
+  margin-bottom: 30px;
+  position: relative;
+}
+
+.details-container h2::after {
+  content: '';
+  display: block;
+  width: 80px;
+  height: 4px;
+  background: var(--primary);
+  margin: 15px auto;
+  border-radius: 2px;
+}
+
+.details-container p {
+  font-size: 1.1rem;
+  line-height: 1.8;
+  color: #555;
+  margin-bottom: 30px;
+}
+
+/* Liste des highlights */
 .destination-highlights {
   list-style: none;
   padding: 0;
-  margin: 30px 0;
+  margin: 40px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  align-items: center;
 }
 
 .destination-highlights li {
-  margin-bottom: 10px;
+  padding: 12px 25px;
+  background-color: rgba(12, 184, 182, 0.1);
+  border-radius: 50px;
   font-size: 1.1rem;
-  color: #444;
+  color: var(--dark);
+  display: inline-block;
+  min-width: 250px;
+  transition: all 0.3s ease;
 }
 
+.destination-highlights li:hover {
+  background-color: rgba(12, 184, 182, 0.2);
+  transform: translateY(-3px);
+}
+
+/* Prix */
 .destination-price {
-  font-size: 1.3rem;
-  color: var(--primary-color, #007BFF);
-  margin-bottom: 25px;
+  font-size: 1.5rem;
+  color: var(--dark);
+  margin-bottom: 30px;
 }
 
+.destination-price strong {
+  color: var(--primary);
+  font-size: 1.8rem;
+}
+
+/* Bouton CTA */
+.cta-button {
+  display: inline-block;
+  background: var(--primary);
+  color: white;
+  font-size: 1.1rem;
+  font-weight: 600;
+  padding: 15px 35px;
+  border-radius: 50px;
+  text-transform: uppercase;
+  transition: all 0.3s ease;
+  border: 2px solid var(--primary);
+}
+
+.cta-button:hover {
+  background: transparent;
+  color: var(--primary);
+  transform: translateY(-3px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .destination-hero {
+    height: 400px;
+  }
+  
+  .hero-overlay h2 {
+    font-size: 2.5rem;
+  }
+  
+  .hero-overlay p {
+    font-size: 1.2rem;
+  }
+  
+  .details-container {
+    padding: 0 15px;
+  }
+  
+  .destination-highlights li {
+    min-width: unset;
+    width: 100%;
+    max-width: 350px;
+  }
+}
+
+@media (max-width: 576px) {
+  .destination-hero {
+    height: 300px;
+    margin-top: 70px;
+  }
+  
+  .hero-overlay {
+    padding: 25px;
+  }
+  
+  .hero-overlay h2 {
+    font-size: 2rem;
+  }
+  
+  .destination-price {
+    font-size: 1.3rem;
+  }
+  
+  .destination-price strong {
+    font-size: 1.5rem;
+  }
+}
+
+/* Footer */
 .main-footer {
+  background-color: var(--dark);
+  color: var(--light);
+  padding: 20px 0;
   text-align: center;
-  padding: 30px 0;
-  background-color: #f3f3f3;
-  font-size: 0.9rem;
-  color: #666;
+  margin-top: 0;
 }

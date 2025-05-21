@@ -12,15 +12,9 @@ document.addEventListener("DOMContentLoaded", () => {
   loadDashboardStats();
   loadRecentReservations();
   loadRecentMessages();
-
-  // Ajout de destination
-  const addDestinationBtn = document.getElementById("addDestinationBtn");
-  if (addDestinationBtn) {
-    addDestinationBtn.addEventListener("click", () => {
-      // Remplacer par une modal ou un formulaire
-      alert("Fonction Ajouter une destination (à implémenter)");
-    });
-  }
+  
+  // Configuration des gestionnaires d'événements pour la gestion des destinations
+  setupDestinationManagement();
 });
 
 // Vérifier que l'utilisateur est authentifié en tant qu'admin
@@ -45,23 +39,19 @@ function checkAdminAuthentication() {
   })
   .then(response => {
     if (!response.ok) {
-      // Si non autorisé, rediriger vers la page de connexion
-      localStorage.removeItem("auth_token"); // Supprimer le token invalide
-      window.location.href = "/login.html";
-      return;
+      throw new Error(`Erreur ${response.status}: ${response.statusText}`);
     }
     return response.json();
   })
   .then(data => {
     if (data && data.authenticated) {
       console.log("Utilisateur admin authentifié avec succès");
-      // Afficher le nom de l'utilisateur si nécessaire
+      // Afficher le nom de l'utilisateur
       const userNameElement = document.getElementById("userName");
       if (userNameElement && data.user) {
         userNameElement.textContent = `${data.user.prenom} ${data.user.nom}`;
       }
     } else {
-      // Si non autorisé, rediriger vers la page de connexion
       console.error("Authentification admin échouée");
       localStorage.removeItem("auth_token");
       window.location.href = "/login.html";
@@ -74,9 +64,8 @@ function checkAdminAuthentication() {
   });
 }
 
-// Version corrigée de loadDashboardStats()
+// Chargement des statistiques du tableau de bord
 function loadDashboardStats() {
-  // Récupérer le token d'authentification
   const token = localStorage.getItem("auth_token");
   
   if (!token) {
@@ -91,26 +80,11 @@ function loadDashboardStats() {
       "Authorization": `Bearer ${token}`,
       "Content-Type": "application/json"
     },
-    credentials: "include"  // Important pour envoyer les cookies
+    credentials: "include"
   })
-  .then(response => {
-    if (!response.ok) {
-      // Si 401 ou 403, rediriger vers la page de connexion
-      if (response.status === 401 || response.status === 403) {
-        console.error("Non autorisé, redirection vers la page de connexion");
-        localStorage.removeItem("auth_token");
-        window.location.href = "/login.html";
-        return;
-      }
-      return response.text().then(text => {  // Obtenir le corps de la réponse pour le débogage
-        console.error(`Erreur ${response.status}: ${response.statusText}`, text);
-        throw new Error(`Erreur ${response.status}: ${response.statusText} - ${text}`);
-      });
-    }
-    return response.json();
-  })
+  .then(handleResponse)
   .then(data => {
-    // Mettre à jour l'interface avec les données reçues
+    // Mise à jour des statistiques dans l'interface
     document.getElementById("totalReservations").textContent = data.totalReservations;
     document.getElementById("totalClients").textContent = data.totalClients;
     document.getElementById("totalDestinations").textContent = data.totalDestinations;
@@ -118,29 +92,53 @@ function loadDashboardStats() {
   })
   .catch(err => {
     console.error("Erreur lors du chargement des statistiques:", err);
-    // Message d'alerte pour le débogage
-    alert("Erreur détaillée: " + err.message);
-    
-    // Utiliser des données statiques en cas d'erreur pour éviter une interface vide
-    const fallbackData = {
-      totalReservations: "N/A",
-      totalClients: "N/A",
-      totalDestinations: "N/A",
-      totalRevenues: "N/A"
-    };
-    document.getElementById("totalReservations").textContent = fallbackData.totalReservations;
-    document.getElementById("totalClients").textContent = fallbackData.totalClients;
-    document.getElementById("totalDestinations").textContent = fallbackData.totalDestinations;
-    document.getElementById("totalRevenues").textContent = fallbackData.totalRevenues;
+    // Utiliser des données statiques en cas d'erreur
+    setFallbackStats();
   });
+}
+
+// Fonction d'aide pour traiter les réponses JSON
+function handleResponse(response) {
+  if (!response.ok) {
+    // Si 401 ou 403, rediriger vers la page de connexion
+    if (response.status === 401 || response.status === 403) {
+      localStorage.removeItem("auth_token");
+      window.location.href = "/login.html";
+      throw new Error("Session expirée, veuillez vous reconnecter");
+    }
+    
+    // Sinon, récupérer les détails de l'erreur
+    return response.text().then(text => {
+      try {
+        const errorData = JSON.parse(text);
+        throw new Error(errorData.error || `Erreur ${response.status}: ${response.statusText}`);
+      } catch (e) {
+        throw new Error(`Erreur ${response.status}: ${response.statusText}`);
+      }
+    });
+  }
+  return response.json();
+}
+
+// Affichage de statistiques par défaut en cas d'erreur
+function setFallbackStats() {
+  const fallbackData = {
+    totalReservations: "N/A",
+    totalClients: "N/A",
+    totalDestinations: "N/A",
+    totalRevenues: "N/A"
+  };
+  
+  document.getElementById("totalReservations").textContent = fallbackData.totalReservations;
+  document.getElementById("totalClients").textContent = fallbackData.totalClients;
+  document.getElementById("totalDestinations").textContent = fallbackData.totalDestinations;
+  document.getElementById("totalRevenues").textContent = fallbackData.totalRevenues;
 }
 
 // Chargement des réservations récentes
 function loadRecentReservations() {
-  // Récupérer le token d'authentification depuis localStorage
   const token = localStorage.getItem("auth_token");
   
-  // Vérifier si le token existe
   if (!token) {
     console.error("Aucun token d'authentification trouvé");
     window.location.href = "/login.html";
@@ -153,39 +151,10 @@ function loadRecentReservations() {
       "Authorization": `Bearer ${token}`,
       "Content-Type": "application/json"
     },
-    credentials: "include" // Important pour envoyer les cookies avec la requête
+    credentials: "include"
   })
-  .then(response => {
-    if (!response.ok) {
-      // Capturer le corps de l'erreur pour plus de détails
-      return response.text().then(errorText => {
-        let errorMessage = `Erreur ${response.status}: ${response.statusText}`;
-        try {
-          // Essayer de parser le message d'erreur comme JSON
-          const errorJson = JSON.parse(errorText);
-          errorMessage += ` - ${JSON.stringify(errorJson)}`;
-        } catch (e) {
-          // Si ce n'est pas du JSON, utiliser le texte brut
-          if (errorText) {
-            errorMessage += ` - ${errorText}`;
-          }
-        }
-        
-        // Gérer spécifiquement les erreurs d'authentification
-        if (response.status === 401 || response.status === 403) {
-          console.error("Erreur d'authentification:", errorMessage);
-          localStorage.removeItem("auth_token");
-          window.location.href = "/login.html";
-          return Promise.reject("Non autorisé");
-        }
-        
-        throw new Error(errorMessage);
-      });
-    }
-    return response.json();
-  })
+  .then(handleResponse)
   .then(result => {
-    // Maintenant nous travaillons avec la nouvelle structure de réponse
     const reservations = result.data; // Les réservations sont dans le champ data
     const tbody = document.getElementById("recentReservations");
     tbody.innerHTML = "";
@@ -239,10 +208,8 @@ function getStatusClass(statut) {
 
 // Chargement des derniers messages
 function loadRecentMessages() {
-  // Récupérer le token d'authentification
   const token = localStorage.getItem("auth_token");
   
-  // Vérifier si le token existe
   if (!token) {
     console.error("Aucun token d'authentification trouvé");
     window.location.href = "/login.html";
@@ -255,19 +222,9 @@ function loadRecentMessages() {
       "Authorization": `Bearer ${token}`,
       "Content-Type": "application/json"
     },
-    credentials: "include" // Important pour envoyer les cookies
+    credentials: "include"
   })
-  .then(response => {
-    if (!response.ok) {
-      if (response.status === 401 || response.status === 403) {
-        localStorage.removeItem("auth_token");
-        window.location.href = "/login.html";
-        return;
-      }
-      throw new Error(`Erreur ${response.status}: ${response.statusText}`);
-    }
-    return response.json();
-  })
+  .then(handleResponse)
   .then(messages => {
     const container = document.getElementById("recentMessages");
     container.innerHTML = "";
@@ -294,13 +251,13 @@ function loadRecentMessages() {
   .catch(err => {
     console.error("Erreur lors du chargement des messages:", err);
     const container = document.getElementById("recentMessages");
-    container.innerHTML = '<div class="error-message">Erreur lors du chargement des messages</div>';
+    container.innerHTML = '<div class="error-message">Erreur lors du chargement des messages: ' + 
+      (err.message || "Problème d'accès au serveur") + '</div>';
   });
 }
 
-// Déconnexion
+// Déconnexion de l'administrateur
 function logoutAdmin() {
-  // Récupérer le token d'authentification
   const token = localStorage.getItem("auth_token");
   
   fetch("http://localhost:3000/logout", { 
@@ -309,32 +266,161 @@ function logoutAdmin() {
       "Authorization": `Bearer ${token}`,
       "Content-Type": "application/json"
     },
-    credentials: "include" // Important pour envoyer les cookies
+    credentials: "include"
   })
-  .then(response => {
-    // Même en cas d'erreur, on supprime le token et on redirige
+  .then(() => {
     localStorage.removeItem("auth_token");
     window.location.href = "/login.html";
   })
   .catch(err => {
     console.error("Erreur lors de la déconnexion:", err);
-    // Même en cas d'erreur, on supprime le token et on redirige
     localStorage.removeItem("auth_token");
     window.location.href = "/login.html";
   });
 }
 
-// Outils de débogage pour les développeurs
-const originalFetch = window.fetch;
-window.fetch = function(url, options) {
-  console.log(`🔍 Fetching: ${url}`, options);
-  return originalFetch(url, options)
-    .then(response => {
-      console.log(`✅ Response from ${url}:`, response.status, response.statusText);
-      return response;
-    })
-    .catch(error => {
-      console.error(`❌ Error in fetch to ${url}:`, error);
-      throw error;
-    });
-};
+// Configuration des gestionnaires pour la gestion des destinations
+function setupDestinationManagement() {
+  const addDestinationBtn = document.getElementById("addDestinationBtn");
+  if (addDestinationBtn) {
+    addDestinationBtn.addEventListener("click", openAddDestinationModal);
+  }
+  
+  // Initialiser les gestionnaires pour le modal (à implémenter)
+  initDestinationModal();
+}
+
+// Ouvrir le modal d'ajout de destination
+function openAddDestinationModal() {
+  // Récupérer ou créer l'élément modal
+  let modalContainer = document.getElementById("destinationModal");
+  
+  if (!modalContainer) {
+    // Créer le modal s'il n'existe pas
+    modalContainer = document.createElement("div");
+    modalContainer.id = "destinationModal";
+    modalContainer.className = "modal";
+    modalContainer.innerHTML = `
+      <div class="modal-content">
+        <span class="close-modal">&times;</span>
+        <h2>Ajouter une nouvelle destination</h2>
+        <form id="addDestinationForm">
+          <div class="form-group">
+            <label for="nomDestination">Nom de la destination</label>
+            <input type="text" id="nomDestination" name="nom" required>
+          </div>
+          <div class="form-group">
+            <label for="paysDestination">Pays</label>
+            <input type="text" id="paysDestination" name="pays" required>
+          </div>
+          <div class="form-group">
+            <label for="descriptionDestination">Description</label>
+            <textarea id="descriptionDestination" name="description" rows="4" required></textarea>
+          </div>
+          <div class="form-group">
+            <label for="imageUrlDestination">URL de l'image</label>
+            <input type="text" id="imageUrlDestination" name="image_url">
+          </div>
+          <div class="form-group">
+            <label for="estActifDestination">
+              <input type="checkbox" id="estActifDestination" name="est_actif" checked>
+              Destination active
+            </label>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Enregistrer</button>
+            <button type="button" class="btn btn-secondary cancel-modal">Annuler</button>
+          </div>
+        </form>
+      </div>
+    `;
+    document.body.appendChild(modalContainer);
+  }
+  
+  // Afficher le modal
+  modalContainer.style.display = "block";
+}
+
+// Initialiser les gestionnaires d'événements pour le modal
+function initDestinationModal() {
+  document.addEventListener("click", function(e) {
+    if (e.target.classList.contains("close-modal") || e.target.classList.contains("cancel-modal")) {
+      const modal = document.getElementById("destinationModal");
+      if (modal) {
+        modal.style.display = "none";
+      }
+    }
+  });
+  
+  // Gestionnaire pour le formulaire de création de destination
+  document.addEventListener("submit", function(e) {
+    if (e.target.id === "addDestinationForm") {
+      e.preventDefault();
+      submitNewDestination(e.target);
+    }
+  });
+}
+
+// Envoyer une nouvelle destination au serveur
+function submitNewDestination(form) {
+  const token = localStorage.getItem("auth_token");
+  
+  if (!token) {
+    alert("Vous devez être connecté pour effectuer cette action.");
+    window.location.href = "/login.html";
+    return;
+  }
+  
+  // Création de l'objet de données à partir du formulaire
+  const formData = new FormData(form);
+  const destinationData = {
+    nom: formData.get("nom"),
+    pays: formData.get("pays"),
+    description: formData.get("description"),
+    image_url: formData.get("image_url") || null,
+    est_actif: formData.get("est_actif") === "on" // Convertir en booléen
+  };
+  
+  // Envoyer les données au serveur (endpoint à implémenter côté backend)
+  fetch("http://localhost:3000/admin/destinations", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${token}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(destinationData),
+    credentials: "include"
+  })
+  .then(handleResponse)
+  .then(result => {
+    alert("Destination ajoutée avec succès!");
+    const modal = document.getElementById("destinationModal");
+    if (modal) {
+      modal.style.display = "none";
+    }
+    form.reset();
+    
+    // Rafraîchir les statistiques pour mettre à jour le nombre de destinations
+    loadDashboardStats();
+  })
+  .catch(err => {
+    alert(`Erreur lors de l'ajout de la destination: ${err.message}`);
+  });
+}
+
+// Outils de débogage pour les développeurs (simplifiés et améliorés)
+if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+  const originalFetch = window.fetch;
+  window.fetch = function(url, options) {
+    console.log(`🔍 Fetching: ${url}`, options);
+    return originalFetch(url, options)
+      .then(response => {
+        console.log(`✅ Response from ${url}:`, response.status, response.statusText);
+        return response;
+      })
+      .catch(error => {
+        console.error(`❌ Error in fetch to ${url}:`, error);
+        throw error;
+      });
+  };
+}
