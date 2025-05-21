@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mirage Voyages - Destinations Paradisiaques</title>
+  <link rel="stylesheet" href="../index.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body id="main-body">
+  <!-- ===== HEADER ===== -->
+  <header class="site-header">
+    <div class="header-item">
+      <a href="/" class="logo">
+        <img src="/Images/LogoMirage2.png" alt="Logo Mirage Voyages" />
+      </a>
+  
+      <!-- Zone droite -->
+      <div class="header-actions">
+        <a href="/login.html" class="action-button">
+          <i class="fas fa-user-circle"></i> Espace Client
+        </a>
+  
+        <div class="search-wrapper">
+          <input type="text" id="search" placeholder="Votre destination de rêve..." aria-label="Barre de recherche" />
+          <button class="search-btn" aria-label="Rechercher">
+            <i class="fas fa-search"></i>
+          </button>
+        </div>
+  
+        <button id="toggleButton" class="menu-btn" aria-label="Ouvrir le menu">
+          <i class="fas fa-bars"></i>
+        </button>
+      </div>
+  
+      <!-- Navigation -->
+      <nav id="linksContainer" class="hidden">
+        <ul>
+          <li><a href="/"><i class="fas fa-home"></i> Accueil</a></li>
+          <li><a href="/destinations.html" class="active"><i class="fas fa-map-marked-alt"></i> Destinations</a></li>
+          <li><a href="/services/index.html"><i class="fas fa-concierge-bell"></i> Services</a></li>
+          <li><a href="/promotions.html"><i class="fas fa-tags"></i> Promotions</a></li>
+          <li><a href="/contact/index.html"><i class="fas fa-envelope"></i> Contact</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===== HERO SECTION ===== -->
+  <section class="hero-section destinations-hero">
+    <div class="hero-content">
+      <h1 class="animate__animated animate__fadeInDown">Nos Destinations</h1>
+      <p class="animate__animated animate__fadeInUp">Découvrez nos paradis insulaires et laissez-vous transporter vers l'extraordinaire</p>
+    </div>
+  </section>
+
+  <!-- ===== FILTRES DESTINATIONS ===== -->
+  <section class="filters-section">
+    <div class="filters-container">
+      <h2>Affinez votre recherche</h2>
+      <div class="filters-grid">
+        <div class="filter-group">
+          <label for="region">Région</label>
+          <select id="region" name="region">
+            <option value="tous">Toutes les régions</option>
+            <option value="oceanindien">Océan Indien</option>
+            <option value="pacifique">Pacifique Sud</option>
+            <option value="caraibes">Caraïbes</option>
+            <option value="afrique">Afrique</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="budget">Budget</label>
+          <select id="budget" name="budget">
+            <option value="tous">Tous les budgets</option>
+            <option value="economique">Moins de 1500€</option>
+            <option value="moyen">1500€ - 2500€</option>
+            <option value="luxe">Plus de 2500€</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="duree">Durée</label>
+          <select id="duree" name="duree">
+            <option value="tous">Toutes les durées</option>
+            <option value="court">Moins d'une semaine</option>
+            <option value="moyen">1-2 semaines</option>
+            <option value="long">Plus de 2 semaines</option>
+          </select>
+        </div>
+        <button class="filter-btn">
+          <i class="fas fa-filter"></i> Filtrer
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== DESTINATIONS POPULAIRES ===== -->
+  <section class="destinations-featured">
+    <h2 class="section-title">Destinations Populaires</h2>
+    <div class="destinations-grid">
+      <div class="destination-card featured">
+        <img src="../Images/Maldives.jpg" alt="Maldives" />
+        <div class="destination-info">
+          <div class="destination-tag">Populaire</div>
+          <h3>Maldives</h3>
+          <p class="destination-country">République des Maldives</p>
+          <p class="destination-desc">Plages de sable blanc et eaux cristallines</p>
+          <p class="destination-price">À partir de <span>1499.99€</span></p>
+          <a href="/destinations/maldives.html" class="destination-link">Découvrir</a>
+        </div>
+      </div>
+      <div class="destination-card featured">
+        <img src="../Images/BoraBora.jpeg" alt="Bora Bora" />
+        <div class="destination-info">
+          <div class="destination-tag">Populaire</div>
+          <h3>Bora Bora</h3>
+          <p class="destination-country">Polynésie française</p>
+          <p class="destination-desc">L'île romantique par excellence</p>
+          <p class="destination-price">À partir de <span>1899.99€</span></p>
+          <a href="/destinations/bora-bora.html" class="destination-link">Découvrir</a>
+        </div>
+      </div>
+      <div class="destination-card featured">
+        <img src="../Images/Seychelles.jpg" alt="Seychelles" />
+        <div class="destination-info">
+          <div class="destination-tag">Populaire</div>
+          <h3>Seychelles</h3>
+          <p class="destination-country">République des Seychelles</p>
+          <p class="destination-desc">Un archipel de rêve dans l'océan Indien</p>
+          <p class="destination-price">À partir de <span>1599.99€</span></p>
+          <a href="/destinations/seychelles.html" class="destination-link">Découvrir</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== TOUTES LES DESTINATIONS ===== -->
+  <section class="destinations-all">
+    <h2 class="section-title">Toutes nos destinations</h2>
+    <div class="destinations-grid">
+      <div class="destination-card">
+        <img src="/api/placeholder/400/300" alt="Maldives" />
+        <div class="destination-info">
+          <h3>Maldives</h3>
+          <p class="destination-country">République des Maldives</p>
+          <p class="destination-desc">Plages de sable blanc et eaux cristallines</p>
+          <p class="destination-price">À partir de <span>1499.99€</span></p>
+          <a href="/destinations/maldives.html" class="destination-link">Découvrir</a>
+        </div>
+      </div>
+      <div class="destination-card">
+        <img src="/api/placeholder/400/300" alt="Bora Bora" />
+        <div class="destination-info">
+          <h3>Bora Bora</h3>
+          <p class="destination-country">Polynésie française</p>
+          <p class="destination-desc">L'île romantique par excellence</p>
+          <p class="destination-price">À partir de <span>1899.99€</span></p>
+          <a href="/destinations/bora-bora.html" class="destination-link">Découvrir</a>
+        </div>
+      </div>
+      <div class="destination-card">
+        <img src="/api/placeholder/400/300" alt="Seychelles" />
+        <div class="destination-info">
+          <h3>Seychelles</h3>
+          <p class="destination-country">République des Seychelles</p>
+          <p class="destination-desc">Un archipel de rêve dans l'océan Indien</p>
+          <p class="destination-price">À partir de <span>1599.99€</span></p>
+          <a href="/destinations/seychelles.html" class="destination-link">Découvrir</a>
+        </div>
+      </div>
+      <div class="destination-card">
+        <img src="/api/placeholder/400/300" alt="Fiji" />
+        <div class="destination-info">
+          <div class="destination-tag promo">-10%</div>
+          <h3>Fiji</h3>
+          <p class="destination-country">République des Fidji</p>
+          <p class="destination-desc">Paradis tropical du Pacifique Sud</p>
+          <p class="destination-price">À partir de <span>1399.99€</span></p>
+          <a href="/destinations/fiji.html" class="destination-link">Découvrir</a>
+        </div>
+      </div>
+      <div class="destination-card">
+        <img src="/api/placeholder/400/300" alt="Zanzibar" />
+        <div class="destination-info">
+          <h3>Zanzibar</h3>
+          <p class="destination-country">Tanzanie</p>
+          <p class="destination-desc">Île aux épices et plages idylliques</p>
+          <p class="destination-price">À partir de <span>1199.99€</span></p>
+          <a href="/destinations/zanzibar.html" class="destination-link">Découvrir</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== VOYAGE SUR MESURE ===== -->
+  <section class="custom-trip-section">
+    <div class="custom-trip-container">
+      <div class="custom-trip-content">
+        <h2>Vous ne trouvez pas votre bonheur ?</h2>
+        <p>Nous pouvons créer un voyage sur mesure selon vos envies et votre budget.</p>
+        <a href="/contact/index.html" class="cta-button">Contactez nos experts</a>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ===== FOOTER ===== -->
+  <footer>
+    <div class="footer-content">
+      <div class="footer-column footer-logo">
+        <img src="/Images/LogoMirage2.png" alt="Logo Mirage Voyages" width="200" />
+        <p>Votre partenaire pour des vacances de rêve dans les plus beaux archipels du monde.</p>
+      </div>
+      <div class="footer-column">
+        <h3>Navigation</h3>
+        <ul>
+          <li><a href="/"><i class="fas fa-chevron-right"></i> Accueil</a></li>
+          <li><a href="/destinations.html"><i class="fas fa-chevron-right"></i> Destinations</a></li>
+          <li><a href="/services/index.html"><i class="fas fa-chevron-right"></i> Services</a></li>
+          <li><a href="/contact/index.html"><i class="fas fa-chevron-right"></i> Contact</a></li>
+        </ul>
+      </div>
+      <div class="footer-column">
+        <h3>Informations</h3>
+        <ul>
+          <li><a href="/about.html"><i class="fas fa-chevron-right"></i> À propos</a></li>
+          <li><a href="/terms.html"><i class="fas fa-chevron-right"></i> Conditions</a></li>
+          <li><a href="/privacy.html"><i class="fas fa-chevron-right"></i> Confidentialité</a></li>
+          <li><a href="/faq.html"><i class="fas fa-chevron-right"></i> FAQ</a></li>
+        </ul>
+      </div>
+      <div class="footer-column">
+        <h3>Contact</h3>
+        <ul>
+          <li><i class="fas fa-phone"></i> +33 1 23 45 67 89</li>
+          <li><i class="fas fa-envelope"></i> contact@mirage-voyages.com</li>
+          <li><i class="fas fa-map-marker-alt"></i> 123 Avenue des Îles, Paris</li>
+        </ul>
+        <h3>Suivez-nous</h3>
+        <div class="social-icons">
+          <a href="#" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+          <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+          <a href="#" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
+          <a href="#" aria-label="Pinterest"><i class="fab fa-pinterest-p"></i></a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; 2025 Mirage Voyages — Tous droits réservés</p>
+    </div>
+  </footer>
+
+  <!-- Bouton de chat flottant -->
+  <button id="chat-button" aria-label="Ouvrir le chat">
+    <i class="fas fa-comments"></i> Besoin d'aide?
+  </button>
+
+  <!-- Fenêtre de chat -->
+  <div id="chat-container">
+    <section id="chat-section">
+      <div class="chat-header">
+        <h2><i class="fas fa-umbrella-beach"></i> Assistant Mirage</h2>
+        <button id="close-chat" aria-label="Fermer le chat">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <div id="chat-messages">
+        <div class="message assistant">
+          <div class="message-content">
+            Bonjour ! Je suis votre assistant virtuel Mirage. Comment puis-je vous aider à planifier votre voyage de rêve aujourd'hui ?
+          </div>
+        </div>
+      </div>
+      <div class="chat-input-area">
+        <input type="text" id="chat-input" placeholder="Posez votre question..." />
+        <button id="send-message">
+          <i class="fas fa-paper-plane"></i>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Script JavaScript -->
+  <script src="script.js"></script>
+</body>
+</html>
