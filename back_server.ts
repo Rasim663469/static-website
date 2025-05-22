@@ -54,6 +54,8 @@ class Database {
 
   async queryEntry(query: string, params: any[] = []): Promise<any | null> {
     const rows = await this.queryEntries(query, params);
+    console.log("Résultat de queryEntry:", rows);
+
     return rows.length > 0 ? rows[0] : null;
   }
 
@@ -158,76 +160,73 @@ router.get("/", (ctx) => {
   ctx.response.body = "Mirage Voyages API";
 });
 
-// Route d'authentification modifiée pour Oak v12.6.1+
 router.post("/login", async (ctx) => {
   try {
     const body = await ctx.request.body().value;
     const { email, password } = body;
     console.log(`login attempt : ${email}`);
-    
-    // Récupérer le client depuis la base de données
-    const client = await db.queryEntry(`
-      SELECT client_id, nom, prenom, email, mot_de_passe
+
+    // Chercher l'utilisateur dans la table clients, incluant isAdmin
+    const user = await db.queryEntry(`
+      SELECT client_id AS id, nom, prenom, email, mot_de_passe, isAdmin
       FROM clients
       WHERE email = $1
     `, [email]);
-    
-    // Vérifier si le client existe
-    if (!client) {
+
+    // Si aucun utilisateur trouvé
+    if (!user) {
       ctx.response.status = 401;
       ctx.response.body = { error: "Email ou mot de passe invalide" };
       return;
     }
-    
+
     // Vérifier le mot de passe
-    const passwordMatch = await bcrypt.compare(password, client.mot_de_passe);
+    const passwordMatch = await bcrypt.compare(password, user.mot_de_passe);
     if (!passwordMatch) {
       ctx.response.status = 401;
       ctx.response.body = { error: "Email ou mot de passe invalide" };
       return;
     }
-    
-    // Vérifier si l'utilisateur est un admin
-    const admin = await db.queryEntry(`
-      SELECT * FROM admin WHERE email = $1
-    `, [email]);
-    const isAdmin = Boolean(admin);
-    
+
     // Créer le token JWT
     const token = await create(
       { alg: "HS512", typ: "JWT" },
-      { 
-        clientId: client.client_id, 
-        email: client.email, 
-        nom: client.nom, 
-        prenom: client.prenom, 
-        isAdmin: isAdmin 
+      {
+        userId: user.id,
+        email: user.email,
+        nom: user.nom,
+        prenom: user.prenom,
+        isAdmin: user.isadmin 
       },
       secretKey
     );
-    
-    // Définir le cookie d'authentification
+
+    // Définir le cookie
     ctx.response.headers.set("Set-Cookie", `auth_token=${token}; HttpOnly; SameSite=Strict; Max-Age=3600`);
-    
-    // Envoyer la réponse
+    console.log(user.isAdmin)
+
+    // Réponse
     ctx.response.status = 200;
     ctx.response.body = {
       message: "Connexion réussie",
       client: {
-        id: client.client_id,
-        nom: client.nom,
-        prenom: client.prenom,
-        email: client.email,
-        isAdmin: isAdmin
+        id: user.id,
+        nom: user.nom,
+        prenom: user.prenom,
+        email: user.email,
+        isAdmin: user.isadmin
       },
       auth_token: token
     };
+
   } catch (error) {
     console.error("Erreur lors de la connexion:", error);
     ctx.response.status = 500;
     ctx.response.body = { error: "Erreur lors de la connexion" };
   }
 });
+
+
 
 // Route d'inscription modifiée pour Oak v12.6.1
 router.post("/register", async (ctx) => {
@@ -427,12 +426,6 @@ router.get("/client/check-auth", async (ctx) => {
 
     const tokenData = await verify(authToken, secretKey);
 
-    // Vérifier que ce n'est pas un admin uniquement (facultatif selon logique métier)
-    if (tokenData.isAdmin) {
-      ctx.response.status = 403;
-      ctx.response.body = { authenticated: false, error: "Accès réservé aux clients" };
-      return;
-    }
 
     ctx.response.status = 200;
     ctx.response.body = { 
@@ -460,48 +453,93 @@ router.post("/logout", (ctx) => {
 
 router.get('/admin/stats', adminMiddleware, async (ctx) => {
   try {
-    // Récupération des statistiques depuis la base de données
-    const totalReservations = await db.queryValue(`SELECT COUNT(*) FROM reservations`);
-    const totalClients = await db.queryValue(`SELECT COUNT(*) FROM clients`);
-    const totalDestinations = await db.queryValue(`SELECT COUNT(*) FROM destinations WHERE est_actif = TRUE`);
-    const totalRevenues = await db.queryValue(`SELECT COALESCE(SUM(prix_total), 0) FROM reservations WHERE statut = 'Confirmée'`);
+    // Nouvelle requête unifiée optimisée pour PostgreSQL
+    const stats = await db.queryEntry(`
+      SELECT 
+        (SELECT COUNT(*) FROM reservations) AS total_reservations,
+        (SELECT COUNT(*) FROM clients) AS total_clients,
+        (SELECT COUNT(*) FROM pays) AS total_voyages,
+        (SELECT COALESCE(SUM(prix_total), 0) FROM reservation_prix_total) AS total_revenues
+    `);
 
-    // Conversion des valeurs BigInt en Number pour sérialisation JSON
+    // Formatage des résultats
     const formattedStats = {
-      totalReservations: Number(totalReservations),
-      totalClients: Number(totalClients),
-      totalDestinations: Number(totalDestinations),
-      totalRevenues: Number(totalRevenues)
+      totalReservations: Number(stats.total_reservations),
+      totalClients: Number(stats.total_clients),
+      totalDestinations: Number(stats.total_voyages), // On utilise maintenant 'voyages' au lieu de 'destinations'
+      totalRevenues: Number(stats.total_revenues)     // Prix calculé via la vue reservation_prix_total
     };
 
-    // Logs pour débogage
-    console.log(`Stats adminPanel: ${formattedStats.totalReservations} réservations, ${formattedStats.totalClients} clients`);
-
+    console.log(`Stats adminPanel:`, formattedStats);
     ctx.response.status = 200;
     ctx.response.body = formattedStats;
   } catch (error) {
-    console.error("Erreur lors de la récupération des statistiques:", error);
+    console.error("Erreur stats:", error);
     ctx.response.status = 500;
     ctx.response.body = { error: "Erreur lors de la récupération des statistiques" };
   }
 });
+
+router.get("/client/reservations", async (ctx) => {
+  try {
+    const authHeader = ctx.request.headers.get("Authorization");
+    const token = authHeader?.split(" ")[1];
+    if (!token) {
+      ctx.response.status = 401;
+      ctx.response.body = { error: "Token manquant" };
+      return;
+    }
+
+    const tokenData = await verify(token, secretKey);
+    console.log("Token data:", tokenData); 
+    const clientId = tokenData.userId;
+
+    const reservations = await db.queryEntries(`
+     SELECT 
+      r.reservation_id,
+      r.date_depart,
+      r.date_retour,
+      r.nb_adultes,
+      r.nb_enfants,
+      rp.prix_total,
+      v.titre AS hotel,
+      p.nom AS destination,
+      v.image_url AS image_url
+    FROM reservations r
+    JOIN voyages v ON r.voyage_id = v.voyage_id
+    JOIN pays p ON v.pays_id = p.pays_id
+    JOIN reservation_prix_total rp ON r.reservation_id = rp.reservation_id
+    WHERE r.client_id = $1 
+    `, [clientId]); 
+
+    ctx.response.status = 200;
+    ctx.response.body = { reservations };
+  } catch (error) {
+    console.error("Erreur dans /client/reservations :", error);
+    ctx.response.status = 500;
+    ctx.response.body = { error: "Erreur serveur" };
+  }
+});
+
+
+
 
 router.get('/admin/reservations/recentes', adminMiddleware, async (ctx) => {
   try {
     // Adaptation pour PostgreSQL: concaténation de chaînes avec ||
     const reservations = await db.queryEntries(`
       SELECT 
-        r.reservation_id as id, 
+        r.reservation_id AS id, 
         c.nom || ' ' || c.prenom AS client,
-        d.nom AS destination, 
+        p.nom AS destination, 
         r.date_depart AS date, 
-        r.statut, 
-        r.prix_total AS prix
+        rp.prix_total AS prix
       FROM reservations r
       JOIN clients c ON r.client_id = c.client_id
       JOIN voyages v ON r.voyage_id = v.voyage_id
-      JOIN destinations d ON v.destination_id = d.destination_id
-      ORDER BY r.date_reservation DESC
+      JOIN pays p ON v.pays_id = p.pays_id
+      JOIN reservation_prix_total rp ON r.reservation_id = rp.reservation_id
+      ORDER BY r.date_depart DESC
       LIMIT 5
     `);
 
@@ -550,6 +588,146 @@ router.get('/admin/messages/recents', adminMiddleware, async (ctx) => {
     ctx.response.body = { error: "Erreur lors de la récupération des messages récents" };
   }
 });
+
+router.get('/admin/destinations', adminMiddleware, async (ctx) => {
+  try {
+    const pays = await db.queryEntries(`
+      SELECT 
+        pays_id AS id,
+        nom
+      FROM pays
+      ORDER BY nom ASC
+    `);
+
+    const formattedPays=pays.map(p =>({
+      id: p.id,
+      nom: p.nom
+    }));
+
+
+    ctx.response.status = 200;
+    ctx.response.body = formattedPays;
+  } catch (error) {
+    console.error("Erreur lors de la récupération des pays :", error);
+    ctx.response.status = 500;
+    ctx.response.body = { error: "Erreur lors de la récupération des destinations" };
+  }
+});
+
+router.get('/admin/reservations', adminMiddleware, async (ctx) => {
+  try {
+    const reservations = await db.queryEntries(`
+      SELECT 
+        reservation_id AS id,
+        client_id,
+        voyage_id,
+        date_depart,
+        date_retour,
+        nb_adultes,
+        nb_enfants
+      FROM reservations
+      ORDER BY date_depart DESC
+    `);
+
+    const formattedReservations = reservations.map(r => ({
+      id: r.id,
+      client_id: r.client_id,
+      voyage_id: r.voyage_id,
+      date_depart: r.date_depart,
+      date_retour: r.date_retour,
+      nb_adultes: r.nb_adultes,
+      nb_enfants: r.nb_enfants
+    }));
+
+    ctx.response.status = 200;
+    ctx.response.body = formattedReservations;
+  } catch (error) {
+    console.error("Erreur lors de la récupération des réservations :", error);
+    ctx.response.status = 500;
+    ctx.response.body = { error: "Erreur lors de la récupération des réservations" };
+  }
+});
+
+router.get('/admin/voyages', adminMiddleware, async (ctx) => {
+  try {
+    const voyages = await db.queryEntries(`
+      SELECT 
+        voyage_id AS id,
+        titre,
+        description,
+        image_url,
+        pays_id,
+        statut
+      FROM voyages
+      ORDER BY titre ASC
+    `);
+
+    const formattedVoyages = voyages.map(v => ({
+      id: v.id,
+      titre: v.titre,
+      description: v.description,
+      image_url: v.image_url,
+      pays_id: v.pays_id,
+      statut: v.statut
+    }));
+
+    ctx.response.status = 200;
+    ctx.response.body = formattedVoyages;
+  } catch (error) {
+    console.error("Erreur lors de la récupération des voyages :", error);
+    ctx.response.status = 500;
+    ctx.response.body = { error: "Erreur lors de la récupération des voyages" };
+  }
+});
+
+router.get('/admin/clients', adminMiddleware, async (ctx) => {
+  try {
+    const clients = await db.queryEntries(`
+      SELECT 
+        client_id AS id,
+        nom,
+        prenom,
+        email,
+        telephone,
+        adresse,
+        ville,
+        code_postal,
+        pays,
+        date_inscription,
+        newsletter,
+        isAdmin 
+      FROM clients
+      ORDER BY date_inscription DESC
+    `);
+
+
+    console.log(clients);
+    const formattedClients = clients.map(c => ({
+      id: c.id,
+      nom: c.nom,
+      prenom: c.prenom,
+      email: c.email,
+      telephone: c.telephone,
+      adresse: c.adresse,
+      ville: c.ville,
+      code_postal: c.code_postal,
+      pays: c.pays,
+      date_inscription: c.date_inscription,
+      newsletter: c.newsletter,
+      isAdmin: c.isadmin
+    }));
+    console.log(formattedClients);
+    ctx.response.status = 200;
+    ctx.response.body = formattedClients;
+  } catch (error) {
+    console.error("Erreur lors de la récupération des clients :", error);
+    ctx.response.status = 500;
+    ctx.response.body = { error: "Erreur lors de la récupération des clients" };
+  }
+});
+
+
+
 
 // Configuration CORS
 app.use(oakCors({

@@ -45,37 +45,13 @@
 
       <div class="checkout-grid">
         <!-- Colonne gauche - Récapitulatif et paiement -->
-        <div class="checkout-summary">
-          <section class="order-summary">
-            <h2><i class="fas fa-shopping-bag"></i> Votre séjour</h2>
-            <div class="summary-item">
-              <div class="item-image">
-                <img src="/Images/BoraBora.jpeg" alt="Bora Bora">
-              </div>
-              <div class="item-details">
-                <h3>Séjour à Bora Bora</h3>
-                <p>7 nuits - Hôtel Le Paradis</p>
-                <p>2 adultes, 1 enfant</p>
-                <p class="item-price">2 499€</p>
-              </div>
-              <button class="item-remove" aria-label="Supprimer">
-                <i class="fas fa-times"></i>
-              </button>
-            </div>
+        <section class="order-summary">
+          <h2><i class="fas fa-shopping-bag"></i> Votre séjour</h2>
+          <div id="reservation-list"></div>
+        </section>
+
 
             <div class="summary-totals">
-              <div class="total-row">
-                <span>Sous-total</span>
-                <span>2 499€</span>
-              </div>
-              <div class="total-row">
-                <span>Frais de service</span>
-                <span>49€</span>
-              </div>
-              <div class="total-row grand-total">
-                <span>Total</span>
-                <span>2 548€</span>
-              </div>
             </div>
           </section>
 
@@ -276,6 +252,7 @@
 
   <!-- Script JavaScript -->
   <script src="script.js"></script>
+  <script src="commande.js"></script>
   <script>
     function processPayment() {
       // Simulation de traitement de paiement

@@ -1,20 +1,21 @@
--- Table admin
-CREATE TABLE admin (
-    admin_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    nom VARCHAR(100) NOT NULL,
-    prenom VARCHAR(100) NOT NULL,
-    email VARCHAR(150) UNIQUE NOT NULL,
-    mot_de_passe VARCHAR(255) NOT NULL,
-    telephone VARCHAR(20),
-    date_inscription TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
+-- Suppression des tables si elles existent (pour recommencer proprement)
+DROP VIEW IF EXISTS reservation_prix_total CASCADE;
+DROP TABLE IF EXISTS reservation_services CASCADE;
+DROP TABLE IF EXISTS reservations CASCADE;
+DROP TABLE IF EXISTS clients CASCADE;
+DROP TABLE IF EXISTS voyages CASCADE;
+DROP TABLE IF EXISTS tarifs_services CASCADE;
+DROP TABLE IF EXISTS services CASCADE;
+DROP TABLE IF EXISTS pays CASCADE;
+DROP TABLE IF EXISTS messages_chat CASCADE;
 
--- Table clients
+
+-- Table admin
 CREATE TABLE clients (
-    client_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    client_id SERIAL PRIMARY KEY,
     nom VARCHAR(100) NOT NULL,
     prenom VARCHAR(100) NOT NULL,
-    email VARCHAR(150) UNIQUE NOT NULL,
+    email VARCHAR(255) UNIQUE NOT NULL,
     mot_de_passe VARCHAR(255) NOT NULL,
     telephone VARCHAR(20),
     adresse TEXT,
@@ -22,83 +23,60 @@ CREATE TABLE clients (
     code_postal VARCHAR(20),
     pays VARCHAR(100),
     date_inscription TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    newsletter BOOLEAN DEFAULT TRUE
+    newsletter BOOLEAN DEFAULT TRUE,
+    isAdmin BOOLEAN DEFAULT FALSE -- true pour admin, false pour client normal
 );
 
--- Table destinations
-CREATE TABLE destinations (
-    destination_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    nom VARCHAR(100) NOT NULL,
-    pays VARCHAR(100) NOT NULL,
-    description TEXT,
-    image_principale VARCHAR(255),
-    prix_a_partir_de NUMERIC(10,2),
-    est_populaire BOOLEAN DEFAULT FALSE,
-    est_actif BOOLEAN DEFAULT TRUE
+-- Table pays
+CREATE TABLE pays (
+    pays_id SERIAL PRIMARY KEY,
+    nom VARCHAR(100) NOT NULL
+
 );
 
 -- Table services
 CREATE TABLE services (
-    service_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    categorie VARCHAR(100) NOT NULL,
-    nom VARCHAR(150) NOT NULL,
-    description TEXT,
-    icone VARCHAR(100),
-    est_actif BOOLEAN DEFAULT TRUE
+    service_id SERIAL PRIMARY KEY,
+    nom VARCHAR(100) NOT NULL
+);
+
+-- Tarifs des services par pays (prix adulte/enfant)
+CREATE TABLE tarifs_services (
+    service_id INTEGER REFERENCES services(service_id) ON DELETE CASCADE,
+    pays_id INTEGER REFERENCES pays(pays_id) ON DELETE CASCADE,
+    prix_adulte NUMERIC(10,2) NOT NULL,
+    prix_enfant NUMERIC(10,2) NOT NULL,
+    PRIMARY KEY (service_id, pays_id)
 );
 
 -- Table voyages
 CREATE TABLE voyages (
-    voyage_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    destination_id INTEGER REFERENCES destinations(destination_id),
-    titre VARCHAR(200) NOT NULL,
+    voyage_id SERIAL PRIMARY KEY,
+    titre VARCHAR(100) NOT NULL,
     description TEXT,
-    duree INTEGER NOT NULL,
-    prix_adulte NUMERIC(10,2) NOT NULL,
-    prix_enfant NUMERIC(10,2),
-    promotion NUMERIC(5,2) DEFAULT 0,
-    date_debut_validite DATE,
-    date_fin_validite DATE,
-    est_actif BOOLEAN DEFAULT TRUE
+    image_url TEXT,
+    pays_id INTEGER REFERENCES pays(pays_id)
 );
 
--- Table reservations
+-- Table réservations
 CREATE TABLE reservations (
-    reservation_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    client_id INTEGER NOT NULL REFERENCES clients(client_id),
-    voyage_id INTEGER NOT NULL REFERENCES voyages(voyage_id),
-    date_depart DATE NOT NULL,
-    date_retour DATE NOT NULL,
-    nb_adultes INTEGER NOT NULL DEFAULT 1,
-    nb_enfants INTEGER DEFAULT 0,
-    prix_total NUMERIC(10,2) NOT NULL,
-    statut VARCHAR(50) DEFAULT 'En attente',
-    date_reservation TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    commentaires TEXT
-);
-
--- Table voyage_services
-CREATE TABLE voyage_services (
-    voyage_service_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    voyage_id INTEGER NOT NULL REFERENCES voyages(voyage_id),
-    service_id INTEGER NOT NULL REFERENCES services(service_id),
-    est_inclus BOOLEAN DEFAULT TRUE,
-    supplement NUMERIC(10,2) DEFAULT 0
-);
-
--- Table temoignages
-CREATE TABLE temoignages (
-    temoignage_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    reservation_id SERIAL PRIMARY KEY,
     client_id INTEGER REFERENCES clients(client_id),
-    destination_id INTEGER REFERENCES destinations(destination_id),
-    titre VARCHAR(200),
-    contenu TEXT NOT NULL,
-    note INTEGER CHECK (note BETWEEN 1 AND 5),
-    date_publication TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    est_approuve BOOLEAN DEFAULT FALSE
+    voyage_id INTEGER REFERENCES voyages(voyage_id),
+    date_depart DATE,
+    date_retour DATE,
+    nb_adultes INTEGER CHECK (nb_adultes >= 0),
+    nb_enfants INTEGER CHECK (nb_enfants >= 0),
+    statut VARCHAR(100) NOT NULL
 );
 
--- Table messages_chat
+-- Services choisis par réservation
+CREATE TABLE reservation_services (
+    reservation_id INTEGER REFERENCES reservations(reservation_id) ON DELETE CASCADE,
+    service_id INTEGER REFERENCES services(service_id),
+    PRIMARY KEY (reservation_id, service_id)
+);
+
 CREATE TABLE messages_chat (
     message_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     client_id INTEGER REFERENCES clients(client_id),
@@ -107,73 +85,96 @@ CREATE TABLE messages_chat (
     date_message TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Création d'indices pour optimiser les performances
-CREATE INDEX idx_voyages_destination ON voyages(destination_id);
-CREATE INDEX idx_reservations_client ON reservations(client_id);
-CREATE INDEX idx_reservations_voyage ON reservations(voyage_id);
-CREATE INDEX idx_voyage_services_voyage ON voyage_services(voyage_id);
-CREATE INDEX idx_voyage_services_service ON voyage_services(service_id);
-CREATE INDEX idx_temoignages_client ON temoignages(client_id);
-CREATE INDEX idx_temoignages_destination ON temoignages(destination_id);
-CREATE INDEX idx_messages_chat_client ON messages_chat(client_id);
-CREATE INDEX idx_destinations_pays ON destinations(pays);
-CREATE INDEX idx_destinations_populaire ON destinations(est_populaire) WHERE est_populaire = TRUE;
-CREATE INDEX idx_voyages_actifs ON voyages(est_actif) WHERE est_actif = TRUE;
-CREATE INDEX idx_reservations_dates ON reservations(date_depart, date_retour);
+-- Vue calculant le prix total d'une réservation
+CREATE VIEW reservation_prix_total AS
+SELECT
+    r.reservation_id,
+    c.nom AS client_nom,
+    v.titre AS voyage,
+    p.nom AS pays,
+    r.nb_adultes,
+    r.nb_enfants,
+    COALESCE(SUM(
+        ts.prix_adulte * r.nb_adultes +
+        ts.prix_enfant * r.nb_enfants
+    ), 0) AS prix_total
+FROM reservations r
+JOIN clients c ON r.client_id = c.client_id
+JOIN voyages v ON r.voyage_id = v.voyage_id
+JOIN pays p ON v.pays_id = p.pays_id
+LEFT JOIN reservation_services rs ON rs.reservation_id = r.reservation_id
+LEFT JOIN tarifs_services ts ON ts.service_id = rs.service_id AND ts.pays_id = v.pays_id
+GROUP BY r.reservation_id, c.nom, v.titre, p.nom, r.nb_adultes, r.nb_enfants;
 
--- Données de test
-INSERT INTO admin (nom, prenom, email, mot_de_passe, telephone)
-VALUES 
-('Rasim', 'Erben', 'rasim@gmail.com', '$2y$10$XSa4Gq.z7lqT8NXoVPVn3ewONRuAU.x5lYEQ.LRPFHNW8PRmf2V0m', '+33612345678');
+-- ===== Données de test =====
+-- Pays
+INSERT INTO pays (nom) VALUES
+('Bora Bora'),
+('Maldives'),
+('Seychelles');
 
-INSERT INTO destinations (nom, pays, description, image_principale, prix_a_partir_de, est_populaire) 
-VALUES 
-('Maldives', 'République des Maldives', 'Plages de sable blanc et eaux cristallines', '/Images/destinations/maldives.jpg', 1499.99, TRUE),
-('Bora Bora', 'Polynésie française', 'L''île romantique par excellence', '/Images/destinations/bora-bora.jpg', 1899.99, TRUE),
-('Seychelles', 'République des Seychelles', 'Un archipel de rêve dans l''océan Indien', '/Images/destinations/seychelles.jpg', 1599.99, TRUE),
-('Fiji', 'République des Fidji', 'Paradis tropical du Pacifique Sud', '/Images/destinations/fiji.jpg', 1399.99, FALSE),
-('Zanzibar', 'Tanzanie', 'Île aux épices et plages idylliques', '/Images/destinations/zanzibar.jpg', 1199.99, FALSE);
+-- Services
+INSERT INTO services (nom) VALUES
+('Assurance voyage'),
+('Transfert aéroport'),
+('Visites guidées'),
+('Repas enfants');
 
-INSERT INTO services (categorie, nom, description, icone) 
-VALUES 
-('Transport', 'Vols Exclusifs', 'Voyagez confortablement vers toutes nos destinations', 'fa-plane'),
-('Hébergement', 'Hébergements de Luxe', 'Séjournez dans les plus beaux hôtels et resorts', 'fa-hotel'),
-('Activité', 'Activités Aquatiques', 'Plongée, snorkeling, paddle et bien plus', 'fa-umbrella-beach'),
-('Restauration', 'Expériences Culinaires', 'Découvrez les saveurs locales authentiques', 'fa-utensils'),
-('Service', 'Transferts privés', 'Transferts aéroport-hôtel en véhicule privé', 'fa-car');
+-- Tarifs services (exemple)
+-- Assurance voyage
+INSERT INTO tarifs_services (service_id, pays_id, prix_adulte, prix_enfant) VALUES
+(1, 1, 50.00, 25.00),
+(1, 2, 55.00, 28.00),
+(1, 3, 60.00, 30.00);
 
-INSERT INTO voyages (destination_id, titre, description, duree, prix_adulte, prix_enfant, promotion) 
-VALUES 
-(1, 'Évasion Maldivienne', 'Une semaine au paradis des Maldives', 7, 2499.99, 1799.99, 0),
-(2, 'Romance à Bora Bora', 'Séjour romantique dans le lagon bleu', 10, 3299.99, 2499.99, 5),
-(3, 'Découverte des Seychelles', 'Circuit complet pour découvrir les plus belles îles', 12, 2899.99, 2199.99, 0),
-(4, 'Aventure à Fiji', 'Mélange parfait entre détente et aventure', 9, 2399.99, 1799.99, 10),
-(5, 'Magie de Zanzibar', 'Entre culture et farniente', 8, 1999.99, 1499.99, 0);
+-- Transfert aéroport
+INSERT INTO tarifs_services (service_id, pays_id, prix_adulte, prix_enfant) VALUES
+(2, 1, 30.00, 15.00),
+(2, 2, 35.00, 17.50),
+(2, 3, 32.00, 16.00);
 
-INSERT INTO clients (nom, prenom, email, mot_de_passe, telephone, pays, newsletter) 
-VALUES 
-('Dubois', 'Marie', 'marie.dubois@example.com', 'motdepassehashé', '+33612345678', 'France', TRUE),
-('Rasim', 'Erben', 'rasim@gmail.com', '$2y$10$XSa4Gq.z7lqT8NXoVPVn3ewONRuAU.x5lYEQ.LRPFHNW8PRmf2V0m', '+33612345678', 'France', TRUE);
+-- Visites guidées
+INSERT INTO tarifs_services (service_id, pays_id, prix_adulte, prix_enfant) VALUES
+(3, 1, 70.00, 35.00),
+(3, 2, 65.00, 32.50),
+(3, 3, 80.00, 40.00);
 
-INSERT INTO reservations (client_id, voyage_id, date_depart, date_retour, nb_adultes, nb_enfants, prix_total, statut) 
-VALUES 
-(1, 2, '2025-07-15', '2025-07-25', 2, 0, 6599.98, 'Confirmée');
+-- Repas enfants
+INSERT INTO tarifs_services (service_id, pays_id, prix_adulte, prix_enfant) VALUES
+(4, 1, 0.00, 20.00),
+(4, 2, 0.00, 22.00),
+(4, 3, 0.00, 25.00);
 
-INSERT INTO temoignages (client_id, destination_id, titre, contenu, note, est_approuve) 
-VALUES 
-(1, 2, 'Séjour de rêve', 'Des conseillers à l''écoute et des prestations de qualité. Nous avons passé deux semaines de rêve à Bora Bora grâce à Mirage Voyages.', 5, TRUE);
+-- Voyages
+INSERT INTO voyages (titre, description, image_url, pays_id) VALUES
+('Séjour culturel en Bora Bora', 'Découverte des châteaux de la Loire', 'url_image1.jpg', 1),
+('Vacances plage aux Maldives', 'Soleil et détente à Barcelone', 'url_image2.jpg', 2),
+('Tour gastronomique en Seychelles', 'Dégustation et visite des vignobles', 'url_image3.jpg', 3);
 
-INSERT INTO voyage_services (voyage_id, service_id, est_inclus, supplement) 
-VALUES 
-(1, 1, TRUE, 0),
-(1, 2, TRUE, 0),
-(1, 3, TRUE, 0),
-(1, 4, TRUE, 0),
-(2, 1, TRUE, 0),
-(2, 2, TRUE, 0),
-(2, 3, TRUE, 0),
-(2, 4, TRUE, 0),
-(2, 5, TRUE, 0);
+-- Clients
+INSERT INTO clients (nom, prenom, email, mot_de_passe, telephone, adresse, ville, code_postal, pays)
+VALUES
+('Lemoine', 'Julie', 'julie.lemoine@mail.com', '$2y$10$sJgIKkgD5f1iUBh.O/trg.8AKzg1dHPXrDFUgcE0FgBYf/mrEifS.', '0123456789', '12 rue des Fleurs', 'Paris', '75001', 'France'),
+('Garcia', 'Carlos', 'carlos.garcia@mail.com', 'passCarlos2025', '0987654321', '45 avenue de Madrid', 'Madrid', '28001', 'Espagne');
 
--- Vérification
-SELECT 'La base de données a été configurée avec succès!' AS message;
+INSERT INTO clients (nom, prenom, email, mot_de_passe, isAdmin)
+VALUES ('Erben', 'Rasim', 'rasim.admin@gmail.com', '$2y$10$sJgIKkgD5f1iUBh.O/trg.8AKzg1dHPXrDFUgcE0FgBYf/mrEifS.', true);
+
+
+-- Réservations
+INSERT INTO reservations (client_id, voyage_id, date_depart, date_retour, nb_adultes, nb_enfants, statut)
+VALUES
+(1, 1, '2025-07-01', '2025-07-10', 2, 1,'Confirmée'),
+(2, 2, '2025-08-15', '2025-08-22', 1, 2,'En attente');
+
+-- Services choisis pour les réservations
+INSERT INTO reservation_services (reservation_id, service_id) VALUES
+(1, 1), -- Assurance voyage pour réservation 1
+(1, 3), -- Visites guidées pour réservation 1
+(2, 2), -- Transfert aéroport pour réservation 2
+(2, 4); -- Repas enfants pour réservation 2
+
+-- Test de la vue :
+-- Pour voir les prix totaux calculés :
+-- SELECT * FROM reservation_prix_total;
+

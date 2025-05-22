@@ -3,6 +3,7 @@ import { Application, send } from "https://deno.land/x/oak@v12.6.1/mod.ts";
 const app = new Application();
 const ROOT = `${Deno.cwd()}/`; // Définir le répertoire de travail
 
+
 // Gérer les fichiers statiques (images, CSS, JS)
 app.use(async (ctx, next) => {
   const url = ctx.request.url.pathname;

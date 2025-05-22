@@ -1806,3 +1806,68 @@ input::placeholder {
     height: 120px;
   }
 }
+
+/* User Dropdown */
+.user-dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.user-button {
+  background-color: var(--primary);
+  color: white;
+  padding: 10px 20px;
+  border-radius: 50px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  border: none;
+  transition: all 0.3s ease;
+}
+
+.user-button:hover {
+  background-color: var(--primary-dark);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+
+/* Icon inside the button */
+.user-button i {
+  font-size: 1.2em;
+}
+
+/* Dropdown Content */
+.dropdown-content {
+  display: none;
+  position: absolute;
+  right: 0;
+  background-color: white;
+  min-width: 160px;
+  box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+  border-radius: 8px;
+  z-index: 10;
+  margin-top: 8px;
+  padding: 10px 0;
+  font-weight: 500;
+}
+
+/* Dropdown links */
+.dropdown-content a {
+  display: block;
+  padding: 10px 20px;
+  color: var(--text-color, #333);
+  text-decoration: none;
+  transition: background-color 0.3s ease;
+}
+
+.dropdown-content a:hover {
+  background-color: var(--primary-light, #e0f0ff);
+  color: var(--primary-dark);
+}
+
+/* Show dropdown on hover of the container */
+.user-dropdown:hover .dropdown-content {
+  display: block;
+}

@@ -25,6 +25,8 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
+  updateUserButton();
+
   
 
 
@@ -369,6 +371,66 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 });
 
+async function updateUserButton() {
+  const token = localStorage.getItem("auth_token");
+  const authButtons = document.getElementById("auth-buttons");
+  
+  if (!token || !authButtons) {
+    return;
+  }
+
+  try {
+    const response = await fetch("http://localhost:3000/client/check-auth", {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json"
+      },
+      credentials: "include"
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      if (data.authenticated && data.user) {
+        // Créer le menu utilisateur
+        authButtons.innerHTML = `
+          <div class="user-dropdown">
+            <button class="action-button user-button">
+              <i class="fas fa-user-circle"></i>
+              ${data.user.prenom} ${data.user.nom}
+            </button>
+            <div class="dropdown-content">
+              <a href="/mon-compte.html">Mon compte</a>
+              <a href="/mes-reservations.html">Mes réservations</a>
+              <a href="#" id="logout-button">Déconnexion</a>
+            </div>
+          </div>
+        `;
+
+        // Gestionnaire de déconnexion
+        const logoutButton = document.getElementById("logout-button");
+        if (logoutButton) {
+          logoutButton.addEventListener("click", async (e) => {
+            e.preventDefault();
+            try {
+              await fetch("http://localhost:3000/logout", {
+                method: "POST",
+                credentials: "include"
+              });
+              localStorage.removeItem("auth_token");
+              window.location.reload();
+            } catch (error) {
+              console.error("Erreur lors de la déconnexion:", error);
+            }
+          });
+        }
+      }
+    }
+  } catch (error) {
+    console.error("Erreur lors de la vérification de l'authentification:", error);
+  }
+}
+
 async function checkClientAuthentication() {
   const token = localStorage.getItem("auth_token");
 
@@ -391,6 +453,8 @@ async function checkClientAuthentication() {
     const data = await response.json();
     if (data && data.authenticated) {
       console.log("Utilisateur client authentifié");
+      // Mettre à jour le bouton utilisateur après vérification
+      updateUserButton();
       return true;
     } else {
       return false;
