@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mirage Voyages - Destination</title>
+  <link rel="stylesheet" href="../index.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body id="main-body">
+  <!-- ===== HEADER ===== -->
+  <header class="site-header">
+    <div class="header-item">
+      <a href="/" class="logo">
+        <img src="/Images/LogoMirage2.png" alt="Logo Mirage Voyages" />
+      </a>
+  
+      <div class="header-actions">
+        <div id="auth-buttons">
+          <a href="/login.html" class="action-button" id="login-button">
+            <i class="fas fa-user-circle"></i> Espace Client
+          </a>
+        </div>
+  
+        <div class="search-wrapper">
+          <input type="text" id="search" placeholder="Votre destination de rêve..." aria-label="Barre de recherche" />
+          <button class="search-btn" aria-label="Rechercher">
+            <i class="fas fa-search"></i>
+          </button>
+        </div>
+  
+        <a href="/commande.html" id="cartButton" class="cart-btn" aria-label="Panier">
+          <i class="fas fa-shopping-cart"></i>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== HERO SECTION ===== -->
+  <section class="destination-hero" id="destination-hero">
+    <div class="hero-overlay">
+      <h2 id="destination-title">Chargement...</h2>
+      <p id="destination-subtitle">Préparation de votre voyage de rêve</p>
+    </div>
+  </section>
+
+  <!-- ===== DESTINATION DETAILS ===== -->
+  <section class="destination-details">
+    <div class="details-container">
+      <h2>Découvrez <span id="destination-name"></span></h2>
+      <p id="destination-description">Chargement de la description...</p>
+      section
+      
+      <ul class="destination-highlights">
+        <li><i class="fas fa-sun"></i> Climat tropical toute l'année</li>
+        <li><i class="fas fa-umbrella-beach"></i> Plages de sable blanc</li>
+        <li><i class="fas fa-water"></i> Eaux cristallines</li>
+        <li><i class="fas fa-concierge-bell"></i> Service haut de gamme</li>
+      </ul>
+
+      <div class="destination-price">
+        À partir de <strong id="destination-price">€€€</strong> par adulte
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SERVICES SECTION ===== -->
+  <section class="services-section-pays">
+    <div class="details-container">
+      <h2>Nos services pour votre voyage</h2>
+      <p>Personnalisez votre séjour avec nos services optionnels</p>
+      
+      <div class="services-grid-pays" id="services-grid-pays">
+        <!-- Les services seront injectés ici -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== RESERVATION FORM ===== -->
+  <section class="checkout-section">
+    <div class="details-container">
+      <h2>Réservez votre séjour</h2>
+      <p>Complétez les informations pour votre voyage de rêve</p>
+      
+      <form id="reservation-form" class="reservation-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="departure-date">Date de départ</label>
+            <input type="date" id="departure-date" required>
+          </div>
+          
+          <div class="form-group">
+            <label for="return-date">Date de retour</label>
+            <input type="date" id="return-date" required>
+          </div>
+        </div>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label for="adults">Adultes</label>
+            <input type="number" id="adults" min="1" value="2" required>
+          </div>
+          
+          <div class="form-group">
+            <label for="children">Enfants (2-12 ans)</label>
+            <input type="number" id="children" min="0" value="0">
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label for="selected-services">Services sélectionnés</label>
+          <div id="selected-services" class="selected-services">
+            <!-- Les services sélectionnés apparaîtront ici -->
+          </div>
+        </div>
+        
+        <div class="price-summary">
+          <div class="total-row">
+            <span>Séjour</span>
+            <span id="stay-price">€</span>
+          </div>
+          <div class="total-row">
+            <span>Services</span>
+            <span id="services-price">€</span>
+          </div>
+          <div class="total-row grand-total">
+            <span>Total</span>
+            <span id="total-price">€</span>
+          </div>
+        </div>
+        
+        <button type="submit" class="cta-button" id="reserve-button">
+          <i class="fas fa-shopping-cart"></i> Ajouter au panier
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===== FOOTER ===== -->
+  <footer>
+    <div class="footer-content">
+      <div class="footer-column footer-logo">
+        <img src="/Images/LogoMirage2.png" alt="Logo Mirage Voyages" width="200" />
+        <p>Votre partenaire pour des vacances de rêve dans les plus beaux archipels du monde.</p>
+      </div>
+      <div class="footer-column">
+        <h3>Navigation</h3>
+        <ul>
+          <li><a href="/"><i class="fas fa-chevron-right"></i> Accueil</a></li>
+          <li><a href="/destinations.html"><i class="fas fa-chevron-right"></i> Destinations</a></li>
+          <li><a href="/services/index.html"><i class="fas fa-chevron-right"></i> Services</a></li>
+          <li><a href="/contact/index.html"><i class="fas fa-chevron-right"></i> Contact</a></li>
+        </ul>
+      </div>
+      <div class="footer-column">
+        <h3>Informations</h3>
+        <ul>
+          <li><a href="/about.html"><i class="fas fa-chevron-right"></i> À propos</a></li>
+          <li><a href="/terms.html"><i class="fas fa-chevron-right"></i> Conditions</a></li>
+          <li><a href="/privacy.html"><i class="fas fa-chevron-right"></i> Confidentialité</a></li>
+          <li><a href="/faq.html"><i class="fas fa-chevron-right"></i> FAQ</a></li>
+        </ul>
+      </div>
+      <div class="footer-column">
+        <h3>Contact</h3>
+        <ul>
+          <li><i class="fas fa-phone"></i> +33 1 23 45 67 89</li>
+          <li><i class="fas fa-envelope"></i> contact@mirage-voyages.com</li>
+          <li><i class="fas fa-map-marker-alt"></i> 123 Avenue des Îles, Paris</li>
+        </ul>
+        <h3>Suivez-nous</h3>
+        <div class="social-icons">
+          <a href="#" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+          <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+          <a href="#" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
+          <a href="#" aria-label="Pinterest"><i class="fab fa-pinterest-p"></i></a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; 2025 Mirage Voyages — Tous droits réservés</p>
+    </div>
+  </footer>
+
+  <!-- Script JavaScript -->
+  <script src="pays.js" type="module"></script>
+</body>
+</html>

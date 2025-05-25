@@ -22,7 +22,6 @@
         <ul>
           <li><a href="../dashboard.html"><i class="fas fa-tachometer-alt"></i> Tableau de bord</a></li>
           <li><a href="../destinationsadmin/destinationsadmin.html"><i class="fas fa-map-marked-alt"></i> Destinations</a></li>
-          <li><a href="../voyagesadmin/voyagesadmin.html"><i class="fas fa-plane"></i> Voyages</a></li>
           <li class="active"><a href="reservations.html"><i class="fas fa-calendar-alt"></i> Réservations</a></li>
           <li>
             <a href="../clientsadmin/clientsadmin.html" data-section="clients"><i class="fas fa-users"></i> Clients</a>
@@ -37,7 +36,8 @@
     <main class="admin-content">
       <header class="admin-header">
         <h1>Liste des réservations</h1>
-        <a href="dashboard.html" class="admin-go-to-site"><i class="fas fa-arrow-left"></i> Retour</a>
+        <button onclick="openReservationModal()" class="btn-ajouter-reservation">Ajouter un client</button>
+        <a href="../dashboard.html" class="admin-go-to-site"><i class="fas fa-arrow-left"></i> Retour</a>
       </header>
 
       <section class="admin-sections">
@@ -54,14 +54,77 @@
               <tr>
                 <th>ID</th>
                 <th>Client</th>
-                <th>Voyage</th>
+                <th>Pays</th>
                 <th>Date de départ</th>
                 <th>Date de retour</th>
                 <th>Nb Adultes</th>
                 <th>Nb Enfants</th>
+                <th>Prix Total</th>
                 <th>Statut</th>
+                <th>Actions</th> 
               </tr>
             </thead>
+            <div id="reservationModal" class="modal">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h2>Ajouter un nouveau client</h2>
+                  <button class="close-modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                  <form id="reservationForm">
+                    <div class="form-row">
+                      <div class="form-group half">
+                        <label for="reservationClientId">Client Id*</label>
+                        <input type="number" id="reservationClientId" required />
+                      </div>
+                      <div class="form-group half">
+                        <label for="reservationPaysId">Pays Id*</label>
+                        <input type="number" id="reservationPaysId" required />
+                      </div>
+                    </div>
+                  
+                    <div class="form-row">
+                      <div class="form-group half">
+                        <label for="reservationDateDepart">Date Depart*</label>
+                        <input type="date" id="reservationDateDepart" required />
+                      </div>
+                      <div class="form-group half">
+                        <label for="reservationDateRetour">Date Retour</label>
+                        <input type="date" id="reservationDateRetour" />
+                      </div>
+                    </div>
+                  
+                    <div class="form-group">
+                      <label for="reservationNbAdulte">Nombre d'adultes*</label>
+                      <input type="number" id="reservationNbAdulte" />
+                    </div>
+                  
+                    <div class="form-row">
+                      <div class="form-group half">
+                        <label for="reservationNbEnfant">Nombre d'enfants</label>
+                        <input type="number" id="reservationNbEnfant" />
+                      </div>
+                       <div class="form-group half">
+                        <label for="reservationPrixTotal">Prix Total</label>
+                        <input type="number" id="reservationPrixTotal" />
+                      </div>
+                      <div class="form-group half">
+                        <label for="reservationStatut">Statut</label>
+                        <input type="text" id="reservationStatut" />
+                      </div>
+                    </div>
+                  
+                    
+                  
+                  
+                    <div class="modal-actions">
+                      <button type="button" class="secondary-button cancel-btn">Annuler</button>
+                      <button type="submit" class="primary-button">Enregistrer</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
             <tbody id="reservationsTableBody">
               <!-- Contenu chargé dynamiquement -->
             </tbody>

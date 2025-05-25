@@ -21,8 +21,6 @@
         <ul>
           <li><a href="../dashboard.html"><i class="fas fa-tachometer-alt"></i> Tableau de bord</a></li>
           <li class="active"><a href="destinations.html"><i class="fas fa-map-marked-alt"></i> Destinations</a></li>
-          <li><a href="../voyagesadmin/voyagesadmin.html"><i class="fas fa-plane"></i> Voyages</a></li>
-          <li>
             <a href="../reservationsadmin/reservationsadmin.html" data-section="reservations"><i class="fas fa-calendar-check"></i> Réservations</a>
           </li>
           <li>
@@ -38,7 +36,7 @@
     <main class="admin-content">
       <header class="admin-header">
         <h1>Liste des destinations</h1>
-        <a href="dashboard.html" class="admin-go-to-site"><i class="fas fa-arrow-left"></i> Retour</a>
+        <a href="../dashboard.html" class="admin-go-to-site"><i class="fas fa-arrow-left"></i> Retour</a>
       </header>
 
       <section class="admin-sections">
@@ -54,7 +52,12 @@
             <thead>
               <tr>
                 <th>ID</th>
-                <th>Pays</th>
+                <th>Nom du pays</th>
+                <th>Prix sejour</th>
+                <th>Image Url </th>
+                <th>Description</th>
+                <th>EstPopulaire</th>
+                
               </tr>
             </thead>
             <tbody id="destinationsTableBody">

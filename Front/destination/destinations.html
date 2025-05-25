@@ -98,102 +98,41 @@
   </section>
 
   <!-- ===== DESTINATIONS POPULAIRES ===== -->
-  <section class="destinations-featured">
+  <section class="destinations-carousel">
     <h2 class="section-title">Destinations Populaires</h2>
-    <div class="destinations-grid">
-      <div class="destination-card featured">
-        <img src="../Images/Maldives.jpg" alt="Maldives" />
-        <div class="destination-info">
-          <div class="destination-tag">Populaire</div>
-          <h3>Maldives</h3>
-          <p class="destination-country">République des Maldives</p>
-          <p class="destination-desc">Plages de sable blanc et eaux cristallines</p>
-          <p class="destination-price">À partir de <span>1499.99€</span></p>
-          <a href="/destinations/maldives.html" class="destination-link">Découvrir</a>
-        </div>
+        
+    <div class="carousel-container">
+      <div class="carousel-slide" id="carousel-slide-populaire">
+          <!-- Les cartes de voyage seront injectées ici -->
       </div>
-      <div class="destination-card featured">
-        <img src="../Images/BoraBora.jpeg" alt="Bora Bora" />
-        <div class="destination-info">
-          <div class="destination-tag">Populaire</div>
-          <h3>Bora Bora</h3>
-          <p class="destination-country">Polynésie française</p>
-          <p class="destination-desc">L'île romantique par excellence</p>
-          <p class="destination-price">À partir de <span>1899.99€</span></p>
-          <a href="../destination/bora-bora.html" class="destination-link">Découvrir</a>
-        </div>
-      </div>
-      <div class="destination-card featured">
-        <img src="../Images/Seychelles.jpg" alt="Seychelles" />
-        <div class="destination-info">
-          <div class="destination-tag">Populaire</div>
-          <h3>Seychelles</h3>
-          <p class="destination-country">République des Seychelles</p>
-          <p class="destination-desc">Un archipel de rêve dans l'océan Indien</p>
-          <p class="destination-price">À partir de <span>1599.99€</span></p>
-          <a href="/destinations/seychelles.html" class="destination-link">Découvrir</a>
-        </div>
-      </div>
+      <button class="carousel-control prev" aria-label="Précédent">
+        <i class="fas fa-chevron-left"></i>
+      </button>
+      <button class="carousel-control next" aria-label="Suivant">
+        <i class="fas fa-chevron-right"></i>
+      </button>
     </div>
+
   </section>
 
   <!-- ===== TOUTES LES DESTINATIONS ===== -->
-  <section class="destinations-all">
-    <h2 class="section-title">Toutes nos destinations</h2>
-    <div class="destinations-grid">
-      <div class="destination-card">
-        <img src="/api/placeholder/400/300" alt="Maldives" />
-        <div class="destination-info">
-          <h3>Maldives</h3>
-          <p class="destination-country">République des Maldives</p>
-          <p class="destination-desc">Plages de sable blanc et eaux cristallines</p>
-          <p class="destination-price">À partir de <span>1499.99€</span></p>
-          <a href="/destinations/maldives.html" class="destination-link">Découvrir</a>
-        </div>
+  <section class="destinations-carousel">
+    <h2 class="section-title">Toutes nos Destinations</h2>
+    
+    <div class="carousel-container">
+      <div class="carousel-slide" id="carousel-slide-all">
+        <!-- Les cartes de voyage seront injectées ici -->
       </div>
-      <div class="destination-card">
-        <img src="/api/placeholder/400/300" alt="Bora Bora" />
-        <div class="destination-info">
-          <h3>Bora Bora</h3>
-          <p class="destination-country">Polynésie française</p>
-          <p class="destination-desc">L'île romantique par excellence</p>
-          <p class="destination-price">À partir de <span>1899.99€</span></p>
-          <a href="/destinations/bora-bora.html" class="destination-link">Découvrir</a>
-        </div>
-      </div>
-      <div class="destination-card">
-        <img src="/api/placeholder/400/300" alt="Seychelles" />
-        <div class="destination-info">
-          <h3>Seychelles</h3>
-          <p class="destination-country">République des Seychelles</p>
-          <p class="destination-desc">Un archipel de rêve dans l'océan Indien</p>
-          <p class="destination-price">À partir de <span>1599.99€</span></p>
-          <a href="/destinations/seychelles.html" class="destination-link">Découvrir</a>
-        </div>
-      </div>
-      <div class="destination-card">
-        <img src="/api/placeholder/400/300" alt="Fiji" />
-        <div class="destination-info">
-          <div class="destination-tag promo">-10%</div>
-          <h3>Fiji</h3>
-          <p class="destination-country">République des Fidji</p>
-          <p class="destination-desc">Paradis tropical du Pacifique Sud</p>
-          <p class="destination-price">À partir de <span>1399.99€</span></p>
-          <a href="/destinations/fiji.html" class="destination-link">Découvrir</a>
-        </div>
-      </div>
-      <div class="destination-card">
-        <img src="/api/placeholder/400/300" alt="Zanzibar" />
-        <div class="destination-info">
-          <h3>Zanzibar</h3>
-          <p class="destination-country">Tanzanie</p>
-          <p class="destination-desc">Île aux épices et plages idylliques</p>
-          <p class="destination-price">À partir de <span>1199.99€</span></p>
-          <a href="/destinations/zanzibar.html" class="destination-link">Découvrir</a>
-        </div>
-      </div>
+      <button class="carousel-control prev" aria-label="Précédent">
+        <i class="fas fa-chevron-left"></i>
+      </button>
+      <button class="carousel-control next" aria-label="Suivant">
+        <i class="fas fa-chevron-right"></i>
+      </button>
     </div>
   </section>
+
+
 
   <!-- ===== VOYAGE SUR MESURE ===== -->
   <section class="custom-trip-section">
@@ -284,6 +223,6 @@
   </div>
 
   <!-- Script JavaScript -->
-  <script src="script.js"></script>
+  <script src="../script.js"></script>
 </body>
 </html>

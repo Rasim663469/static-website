@@ -8,6 +8,7 @@
  * - Formulaire newsletter
  */
 document.addEventListener('DOMContentLoaded', function() {
+
   // ----- Verif
   const cartBtn = document.getElementById("cartButton");
   if (cartBtn) {
@@ -25,6 +26,61 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
+  fetch("https://localhost:3000/destinations/populaires")
+  .then(response => response.json())
+  .then(voyages => {
+    const container = document.getElementById("carousel-slide-populaire");
+    voyages.forEach(voyage => {
+      const card = document.createElement("div");
+      card.className = "destination-card";
+      card.innerHTML = `
+        <img src="${voyage.images_url}" alt="${voyage.nom}" />
+        <div class="destination-info">
+          <h3>${voyage.nom}</h3>
+          <p>${voyage.description || "Découvrez " + voyage.nom + " avec nous"}</p>
+          <a href="/destination/pays.html?id=${voyage.id}" class="destination-link">Découvrir</a>
+        </div>
+
+      `;
+      container.appendChild(card);
+    });
+  })
+  .catch(error => {
+    console.error("Erreur lors du chargement des voyages populaires :", error);
+  });
+
+  fetch("https://localhost:3000/admin/destinations")
+  .then(response => response.json())
+  .then(destinations => {
+    const container = document.getElementById("carousel-slide-all");
+    container.innerHTML = "";
+
+    if (destinations.length === 0) {
+      container.innerHTML = '<p>Aucune destination disponible.</p>';
+      return;
+    }
+
+    destinations.forEach(dest => {
+      const card = document.createElement("div");
+      card.className = "destination-card";
+      card.innerHTML = `
+        <img src="${dest.images_url}" alt="${dest.nom}" />
+        <div class="destination-info">
+          <h3>${dest.nom}</h3>
+          <p>${dest.description || "Découvrez " + dest.nom + " avec nous"}</p>
+          <a href="/destination/pays.html?id=${dest.id}" class="destination-link">Découvrir</a>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  })
+  .catch(error => {
+    console.error("Erreur lors du chargement des destinations :", error);
+  });
+
+
+  
+
   updateUserButton();
 
   
@@ -33,7 +89,8 @@ document.addEventListener('DOMContentLoaded', function() {
   
 
   // ----- CARROUSEL DE DESTINATIONS -----
-  const carouselSlide = document.querySelector('.carousel-slide');
+  const carouselSlide = document.querySelector('#carousel-slide-all');
+
   const prevBtn = document.querySelector('.carousel-control.prev');
   const nextBtn = document.querySelector('.carousel-control.next');
   const cards = document.querySelectorAll('.destination-card');
@@ -380,7 +437,7 @@ async function updateUserButton() {
   }
 
   try {
-    const response = await fetch("http://localhost:3000/client/check-auth", {
+    const response = await fetch("https://localhost:3000/client/check-auth", {
       method: "GET",
       headers: {
         "Authorization": `Bearer ${token}`,
@@ -413,7 +470,7 @@ async function updateUserButton() {
           logoutButton.addEventListener("click", async (e) => {
             e.preventDefault();
             try {
-              await fetch("http://localhost:3000/logout", {
+              await fetch("https://localhost:3000/logout", {
                 method: "POST",
                 credentials: "include"
               });
@@ -439,7 +496,7 @@ async function checkClientAuthentication() {
   }
 
   try {
-    const response = await fetch("http://localhost:3000/client/check-auth", {
+    const response = await fetch("https://localhost:3000/client/check-auth", {
       method: "GET",
       headers: {
         "Authorization": `Bearer ${token}`,

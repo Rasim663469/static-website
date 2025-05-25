@@ -1,13 +1,14 @@
--- Suppression des tables si elles existent (pour recommencer proprement)
+
 DROP VIEW IF EXISTS reservation_prix_total CASCADE;
 DROP TABLE IF EXISTS reservation_services CASCADE;
 DROP TABLE IF EXISTS reservations CASCADE;
 DROP TABLE IF EXISTS clients CASCADE;
-DROP TABLE IF EXISTS voyages CASCADE;
 DROP TABLE IF EXISTS tarifs_services CASCADE;
 DROP TABLE IF EXISTS services CASCADE;
 DROP TABLE IF EXISTS pays CASCADE;
 DROP TABLE IF EXISTS messages_chat CASCADE;
+
+
 
 
 -- Table admin
@@ -27,11 +28,24 @@ CREATE TABLE clients (
     isAdmin BOOLEAN DEFAULT FALSE -- true pour admin, false pour client normal
 );
 
--- Table pays
+CREATE TABLE donnees_bancaires (
+    id SERIAL PRIMARY KEY,
+    client_id INTEGER REFERENCES clients(client_id) ON DELETE CASCADE,
+    numero_carte CHAR(16) NOT NULL,         -- numéro complet (16 chiffres)
+    date_expiration CHAR(5) NOT NULL,       -- format MM/AA (ex: '08/25')
+    code_cvc CHAR(3) NOT NULL,               -- code CVC (3 chiffres)
+    date_enregistrement TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+
+-- Correction dans création de table pays :
 CREATE TABLE pays (
     pays_id SERIAL PRIMARY KEY,
-    nom VARCHAR(100) NOT NULL
-
+    nom VARCHAR(100) NOT NULL,
+    prix_sejour NUMERIC(10,2) NOT NULL,
+    images_url VARCHAR(255),
+    description TEXT,
+    estpopulaire BOOLEAN DEFAULT FALSE
 );
 
 -- Table services
@@ -49,26 +63,19 @@ CREATE TABLE tarifs_services (
     PRIMARY KEY (service_id, pays_id)
 );
 
--- Table voyages
-CREATE TABLE voyages (
-    voyage_id SERIAL PRIMARY KEY,
-    titre VARCHAR(100) NOT NULL,
-    description TEXT,
-    image_url TEXT,
-    pays_id INTEGER REFERENCES pays(pays_id)
-);
 
--- Table réservations
 CREATE TABLE reservations (
     reservation_id SERIAL PRIMARY KEY,
     client_id INTEGER REFERENCES clients(client_id),
-    voyage_id INTEGER REFERENCES voyages(voyage_id),
+    pays_id INTEGER REFERENCES pays(pays_id),
     date_depart DATE,
     date_retour DATE,
     nb_adultes INTEGER CHECK (nb_adultes >= 0),
     nb_enfants INTEGER CHECK (nb_enfants >= 0),
+    prix_total NUMERIC(10,2) DEFAULT 0.00,
     statut VARCHAR(100) NOT NULL
 );
+
 
 -- Services choisis par réservation
 CREATE TABLE reservation_services (
@@ -85,12 +92,19 @@ CREATE TABLE messages_chat (
     date_message TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Vue calculant le prix total d'une réservation
-CREATE VIEW reservation_prix_total AS
+ALTER TABLE reservations
+DROP CONSTRAINT IF EXISTS reservations_client_id_fkey;
+
+ALTER TABLE reservations
+ADD CONSTRAINT reservations_client_id_fkey
+FOREIGN KEY (client_id)
+REFERENCES clients(client_id)
+ON DELETE CASCADE;
+
+CREATE OR REPLACE VIEW reservation_prix_total AS
 SELECT
     r.reservation_id,
     c.nom AS client_nom,
-    v.titre AS voyage,
     p.nom AS pays,
     r.nb_adultes,
     r.nb_enfants,
@@ -100,20 +114,26 @@ SELECT
     ), 0) AS prix_total
 FROM reservations r
 JOIN clients c ON r.client_id = c.client_id
-JOIN voyages v ON r.voyage_id = v.voyage_id
-JOIN pays p ON v.pays_id = p.pays_id
+JOIN pays p ON r.pays_id = p.pays_id
 LEFT JOIN reservation_services rs ON rs.reservation_id = r.reservation_id
-LEFT JOIN tarifs_services ts ON ts.service_id = rs.service_id AND ts.pays_id = v.pays_id
-GROUP BY r.reservation_id, c.nom, v.titre, p.nom, r.nb_adultes, r.nb_enfants;
+LEFT JOIN tarifs_services ts ON ts.service_id = rs.service_id AND ts.pays_id = r.pays_id
+GROUP BY r.reservation_id, c.nom, p.nom, r.nb_adultes, r.nb_enfants;
+
 
 -- ===== Données de test =====
 -- Pays
-INSERT INTO pays (nom) VALUES
-('Bora Bora'),
-('Maldives'),
-('Seychelles');
+INSERT INTO pays (nom, prix_sejour, images_url, description, estpopulaire) VALUES
+('Bora Bora',100.00,'/Images/BoraBora.jpeg','L''île romantique par excellence', true),
+('Seychelles',150.00,'/Images/Seychelles.jpg','Un archipel de rêve', true),
+('Maldives',200.00,'/Images/Maldives.jpg','Un paradis sur terre', true),
+('Hawaï',160,'/Images/Hawaii.jpeg','Un mélange de culture et de nature', false),
+('Bahamas',90,'/Images/Bahamas.jpeg','Des plages de sable fin et des eaux cristallines', false),
+('Maurice',130,'/Images/Maurice.jpeg','Une île aux mille couleurs', false),
+('Polynésie Française',120,'/Images/polynesie-francaise.jpeg','Un archipel au cœur du Pacifique Sud', false);
+
 
 -- Services
+
 INSERT INTO services (nom) VALUES
 ('Assurance voyage'),
 ('Transfert aéroport'),
@@ -145,11 +165,6 @@ INSERT INTO tarifs_services (service_id, pays_id, prix_adulte, prix_enfant) VALU
 (4, 2, 0.00, 22.00),
 (4, 3, 0.00, 25.00);
 
--- Voyages
-INSERT INTO voyages (titre, description, image_url, pays_id) VALUES
-('Séjour culturel en Bora Bora', 'Découverte des châteaux de la Loire', 'url_image1.jpg', 1),
-('Vacances plage aux Maldives', 'Soleil et détente à Barcelone', 'url_image2.jpg', 2),
-('Tour gastronomique en Seychelles', 'Dégustation et visite des vignobles', 'url_image3.jpg', 3);
 
 -- Clients
 INSERT INTO clients (nom, prenom, email, mot_de_passe, telephone, adresse, ville, code_postal, pays)
@@ -162,7 +177,7 @@ VALUES ('Erben', 'Rasim', 'rasim.admin@gmail.com', '$2y$10$sJgIKkgD5f1iUBh.O/trg
 
 
 -- Réservations
-INSERT INTO reservations (client_id, voyage_id, date_depart, date_retour, nb_adultes, nb_enfants, statut)
+INSERT INTO reservations (client_id, pays_id, date_depart, date_retour, nb_adultes, nb_enfants, statut)
 VALUES
 (1, 1, '2025-07-01', '2025-07-10', 2, 1,'Confirmée'),
 (2, 2, '2025-08-15', '2025-08-22', 1, 2,'En attente');

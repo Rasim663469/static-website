@@ -33,7 +33,7 @@ function register() {
     console.log("Données envoyées:", userData);
   
     
-    fetch('http://localhost:3000/register', {
+    fetch('https://localhost:3000/register', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'

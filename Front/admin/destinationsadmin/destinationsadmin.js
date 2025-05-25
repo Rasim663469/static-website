@@ -4,7 +4,7 @@ document.addEventListener("DOMContentLoaded", () => {
 function fetchDestinations() {
   const token = localStorage.getItem("auth_token");
 
-  fetch("http://localhost:3000/admin/destinations", {
+  fetch("https://localhost:3000/admin/destinations", {
     headers: {
       "Authorization": `Bearer ${token}`,
       "Content-Type": "application/json"
@@ -13,7 +13,7 @@ function fetchDestinations() {
   })
   .then(res => {
     console.log("Réponse brute :", res);
-    if (!res.ok) throw new Error(`Erreur HTTP ${res.status}`);
+    if (!res.ok) throw new Error(`Erreur HTTPS ${res.status}`);
     return res.json();
   })
   .then(data => {
@@ -30,6 +30,10 @@ function fetchDestinations() {
         <tr>
           <td>${dest.id}</td>
           <td>${dest.nom}</td>
+          <td>${dest.prix_sejour}</td>
+          <td>${dest.image_url}</td>
+          <td>${dest.description || ''}</td>
+          <td>${dest.estpopulaire}</td>
         </tr>
       `;
       tbody.innerHTML += row;

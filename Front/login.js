@@ -17,7 +17,7 @@ function Login() {
 
   // Version avec débogage détaillé pour login.js
 
-  fetch("http://localhost:3000/login", {
+  fetch("https://localhost:3000/login", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

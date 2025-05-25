@@ -22,7 +22,6 @@
         <ul>
           <li><a href="../dashboard.html"><i class="fas fa-tachometer-alt"></i> Tableau de bord</a></li>
           <li><a href="../destinationsadmin/destinationsadmin.html"><i class="fas fa-map-marked-alt"></i> Destinations</a></li>
-          <li><a href="../voyagesadmin/voyagesadmin.html"><i class="fas fa-plane"></i> Voyages</a></li>
           <li><a href="../reservationsadmin/reservationsadmin.html"><i class="fas fa-calendar-alt"></i> Réservations</a></li>
           <li class="active"><a href="clients.html"><i class="fas fa-users"></i> Clients</a></li>
         </ul>
@@ -33,7 +32,9 @@
     <main class="admin-content">
       <header class="admin-header">
         <h1>Liste des clients</h1>
-        <a href="dashboard.html" class="admin-go-to-site"><i class="fas fa-arrow-left"></i> Retour</a>
+        <button onclick="openModal()" class="btn-ajouter-client">Ajouter un client</button>
+
+        <a href="../dashboard.html" class="admin-go-to-site"><i class="fas fa-arrow-left"></i> Retour</a>
       </header>
 
       <section class="admin-sections">
@@ -60,8 +61,93 @@
                 <th>Date d'inscription</th>
                 <th>Newsletter</th>
                 <th>Admin</th>
+                <th>Actions</th>
               </tr>
            </thead>
+           <!-- Modal Ajout Client -->
+            <div id="clientModal" class="modal">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h2>Ajouter un nouveau client</h2>
+                  <button class="close-modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                  <form id="clientForm">
+                    <div class="form-row">
+                      <div class="form-group half">
+                        <label for="clientNom">Nom*</label>
+                        <input type="text" id="clientNom" required />
+                      </div>
+                      <div class="form-group half">
+                        <label for="clientPrenom">Prénom*</label>
+                        <input type="text" id="clientPrenom" required />
+                      </div>
+                    </div>
+                  
+                    <div class="form-row">
+                      <div class="form-group half">
+                        <label for="clientEmail">Email*</label>
+                        <input type="email" id="clientEmail" required />
+                      </div>
+                      <div class="form-group half">
+                        <label for="clientTelephone">Téléphone</label>
+                        <input type="text" id="clientTelephone" />
+                      </div>
+                    </div>
+                  
+                    <div class="form-group">
+                      <label for="clientAdresse">Adresse</label>
+                      <input type="text" id="clientAdresse" />
+                    </div>
+                  
+                    <div class="form-row">
+                      <div class="form-group half">
+                        <label for="clientVille">Ville</label>
+                        <input type="text" id="clientVille" />
+                      </div>
+                      <div class="form-group half">
+                        <label for="clientCodePostal">Code Postal</label>
+                        <input type="text" id="clientCodePostal" />
+                      </div>
+                    </div>
+                  
+                    <div class="form-group">
+                      <label for="clientPays">Pays</label>
+                      <input type="text" id="clientPays" />
+                    </div>
+                  
+                    <div class="form-row">
+                      <div class="form-group half">
+                        <label for="clientPassword">Mot de passe*</label>
+                        <input type="password" id="clientPassword" required />
+                      </div>
+                      <div class="form-group half">
+                        <label for="clientConfirmPassword">Confirmer mot de passe*</label>
+                        <input type="password" id="clientConfirmPassword" required />
+                      </div>
+                    </div>
+                  
+                    <div class="form-group checkbox-group">
+                      <label class="checkbox-container">
+                        <input type="checkbox" id="clientNewsletter" checked />
+                        <span class="checkmark"></span>
+                        Abonné à la newsletter
+                      </label>
+                      <label class="checkbox-container">
+                        <input type="checkbox" id="clientIsAdmin" />
+                        <span class="checkmark"></span>
+                        Administrateur
+                      </label>
+                    </div>
+                  
+                    <div class="modal-actions">
+                      <button type="button" class="secondary-button cancel-btn">Annuler</button>
+                      <button type="submit" class="primary-button">Enregistrer</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
 
             <tbody id="clientsTableBody">
               <!-- Contenu chargé dynamiquement -->

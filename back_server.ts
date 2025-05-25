@@ -6,6 +6,12 @@ import * as bcrypt from "https://deno.land/x/bcrypt@v0.4.1/mod.ts";
 import { create, verify } from "https://deno.land/x/djwt@v2.9/mod.ts";
 import { Client } from "https://deno.land/x/postgres@v0.17.0/mod.ts";
 
+import { serveTls } from "https://deno.land/std/http/server.ts";
+
+
+
+
+
 // Configuration PostgreSQL
 const POSTGRES_URL = Deno.env.get("POSTGRES_URL") || "postgres://mirages_voyages:rasim@localhost:5432/mirage_database";
 
@@ -125,10 +131,14 @@ db.connect().then(() => {
 const router = new Router();
 const app = new Application();
 
+
+
+
 if (Deno.args.length < 1) {
   console.log(`Usage: $ deno run --allow-net --allow-read --allow-write --allow-env back_server.ts PORT [CERT_PATH KEY_PATH]`);
   Deno.exit();
 }
+
 
 const options = { port: parseInt(Deno.args[0]) };
 
@@ -202,7 +212,7 @@ router.post("/login", async (ctx) => {
     );
 
     // Définir le cookie
-    ctx.response.headers.set("Set-Cookie", `auth_token=${token}; HttpOnly; SameSite=Strict; Max-Age=3600`);
+    ctx.response.headers.set("Set-Cookie", `auth_token=${token}; HttpOnly; SameSite=Strict;Path=/; Max-Age=3600`);
     console.log(user.isAdmin)
 
     // Réponse
@@ -392,7 +402,7 @@ router.get("/admin/check-auth", async (ctx) => {
     ctx.response.body = { 
       authenticated: true, 
       user: {
-        id: tokenData.clientId,
+        id: tokenData.userId,
         nom: tokenData.nom,
         prenom: tokenData.prenom,
         email: tokenData.email
@@ -431,12 +441,13 @@ router.get("/client/check-auth", async (ctx) => {
     ctx.response.body = { 
       authenticated: true, 
       user: {
-        id: tokenData.clientId,
+        id: tokenData.userId,
         nom: tokenData.nom,
         prenom: tokenData.prenom,
         email: tokenData.email
       }
     };
+    console.log("Token validé pour le client:", ctx.response.body.user);
   } catch (error) {
     ctx.response.status = 401;
     ctx.response.body = { authenticated: false, error: "Token invalide" };
@@ -458,7 +469,7 @@ router.get('/admin/stats', adminMiddleware, async (ctx) => {
       SELECT 
         (SELECT COUNT(*) FROM reservations) AS total_reservations,
         (SELECT COUNT(*) FROM clients) AS total_clients,
-        (SELECT COUNT(*) FROM pays) AS total_voyages,
+        (SELECT COUNT(*) FROM pays) AS total_pays, 
         (SELECT COALESCE(SUM(prix_total), 0) FROM reservation_prix_total) AS total_revenues
     `);
 
@@ -466,7 +477,7 @@ router.get('/admin/stats', adminMiddleware, async (ctx) => {
     const formattedStats = {
       totalReservations: Number(stats.total_reservations),
       totalClients: Number(stats.total_clients),
-      totalDestinations: Number(stats.total_voyages), // On utilise maintenant 'voyages' au lieu de 'destinations'
+      totalDestinations: Number(stats.total_pays), // On utilise maintenant 'voyages' au lieu de 'destinations'
       totalRevenues: Number(stats.total_revenues)     // Prix calculé via la vue reservation_prix_total
     };
 
@@ -480,7 +491,7 @@ router.get('/admin/stats', adminMiddleware, async (ctx) => {
   }
 });
 
-router.get("/client/reservations", async (ctx) => {
+router.get("/client/reservationsAttente", async (ctx) => {
   try {
     const authHeader = ctx.request.headers.get("Authorization");
     const token = authHeader?.split(" ")[1];
@@ -501,16 +512,57 @@ router.get("/client/reservations", async (ctx) => {
       r.date_retour,
       r.nb_adultes,
       r.nb_enfants,
-      rp.prix_total,
-      v.titre AS hotel,
+      r.prix_total,
+      r.statut,
       p.nom AS destination,
-      v.image_url AS image_url
+      p.images_url AS image
     FROM reservations r
-    JOIN voyages v ON r.voyage_id = v.voyage_id
-    JOIN pays p ON v.pays_id = p.pays_id
-    JOIN reservation_prix_total rp ON r.reservation_id = rp.reservation_id
-    WHERE r.client_id = $1 
+    JOIN pays p ON r.pays_id = p.pays_id
+    WHERE r.client_id = $1
+    AND r.statut = 'En attente'
     `, [clientId]); 
+    console.log("Réservations récupérées pour le client:", clientId, reservations);
+
+    ctx.response.status = 200;
+    ctx.response.body = { reservations };
+  } catch (error) {
+    console.error("Erreur dans /client/reservations :", error);
+    ctx.response.status = 500;
+    ctx.response.body = { error: "Erreur serveur" };
+  }
+});
+
+router.get("/client/reservationsConfirmées", async (ctx) => {
+  try {
+    const authHeader = ctx.request.headers.get("Authorization");
+    const token = authHeader?.split(" ")[1];
+    if (!token) {
+      ctx.response.status = 401;
+      ctx.response.body = { error: "Token manquant" };
+      return;
+    }
+
+    const tokenData = await verify(token, secretKey);
+    console.log("Token data:", tokenData); 
+    const clientId = tokenData.userId;
+
+    const reservations = await db.queryEntries(`
+     SELECT 
+      r.reservation_id,
+      r.date_depart,
+      r.date_retour,
+      r.nb_adultes,
+      r.nb_enfants,
+      r.prix_total,
+      r.statut,
+      p.nom AS destination,
+      p.images_url AS image
+    FROM reservations r
+    JOIN pays p ON r.pays_id = p.pays_id
+    WHERE r.client_id = $1
+    AND r.statut = 'Confirmée'
+    `, [clientId]); 
+    console.log("Réservations récupérées pour le client:", clientId, reservations);
 
     ctx.response.status = 200;
     ctx.response.body = { reservations };
@@ -532,11 +584,12 @@ router.get('/admin/reservations/recentes', adminMiddleware, async (ctx) => {
         r.reservation_id AS id, 
         c.nom || ' ' || c.prenom AS client,
         p.nom AS destination, 
-        r.date_depart AS date, 
-        rp.prix_total AS prix
+        r.date_depart AS date,
+        r.prix_total AS prix_total,
+        r.statut AS statut
+        
       FROM reservations r
       JOIN clients c ON r.client_id = c.client_id
-      JOIN voyages v ON r.voyage_id = v.voyage_id
       JOIN pays p ON v.pays_id = p.pays_id
       JOIN reservation_prix_total rp ON r.reservation_id = rp.reservation_id
       ORDER BY r.date_depart DESC
@@ -589,21 +642,30 @@ router.get('/admin/messages/recents', adminMiddleware, async (ctx) => {
   }
 });
 
-router.get('/admin/destinations', adminMiddleware, async (ctx) => {
+router.get('/admin/destinations', async (ctx) => {
   try {
     const pays = await db.queryEntries(`
       SELECT 
         pays_id AS id,
-        nom
+        nom,
+        prix_sejour,
+        images_url,
+        description,
+        estpopulaire
       FROM pays
       ORDER BY nom ASC
     `);
 
     const formattedPays=pays.map(p =>({
       id: p.id,
-      nom: p.nom
+      nom: p.nom,
+      prix_sejour: p.prix_sejour,
+      images_url: p.images_url,
+      description: p.description,
+      estpopulaire: p.estpopulaire
     }));
 
+    console.log("Destinations récupérées:", formattedPays);
 
     ctx.response.status = 200;
     ctx.response.body = formattedPays;
@@ -614,17 +676,21 @@ router.get('/admin/destinations', adminMiddleware, async (ctx) => {
   }
 });
 
-router.get('/admin/reservations', adminMiddleware, async (ctx) => {
+
+
+router.get('/api/reservations', adminMiddleware, async (ctx) => {
   try {
     const reservations = await db.queryEntries(`
       SELECT 
         reservation_id AS id,
         client_id,
-        voyage_id,
+        pays_id,
         date_depart,
         date_retour,
         nb_adultes,
-        nb_enfants
+        nb_enfants,
+        prix_total,
+        statut
       FROM reservations
       ORDER BY date_depart DESC
     `);
@@ -632,11 +698,13 @@ router.get('/admin/reservations', adminMiddleware, async (ctx) => {
     const formattedReservations = reservations.map(r => ({
       id: r.id,
       client_id: r.client_id,
-      voyage_id: r.voyage_id,
+      pays_id: r.pays_id,
       date_depart: r.date_depart,
       date_retour: r.date_retour,
       nb_adultes: r.nb_adultes,
-      nb_enfants: r.nb_enfants
+      nb_enfants: r.nb_enfants,
+      prix_total: r.prix_total,
+      statut: r.statut
     }));
 
     ctx.response.status = 200;
@@ -648,37 +716,8 @@ router.get('/admin/reservations', adminMiddleware, async (ctx) => {
   }
 });
 
-router.get('/admin/voyages', adminMiddleware, async (ctx) => {
-  try {
-    const voyages = await db.queryEntries(`
-      SELECT 
-        voyage_id AS id,
-        titre,
-        description,
-        image_url,
-        pays_id,
-        statut
-      FROM voyages
-      ORDER BY titre ASC
-    `);
 
-    const formattedVoyages = voyages.map(v => ({
-      id: v.id,
-      titre: v.titre,
-      description: v.description,
-      image_url: v.image_url,
-      pays_id: v.pays_id,
-      statut: v.statut
-    }));
 
-    ctx.response.status = 200;
-    ctx.response.body = formattedVoyages;
-  } catch (error) {
-    console.error("Erreur lors de la récupération des voyages :", error);
-    ctx.response.status = 500;
-    ctx.response.body = { error: "Erreur lors de la récupération des voyages" };
-  }
-});
 
 router.get('/admin/clients', adminMiddleware, async (ctx) => {
   try {
@@ -729,13 +768,378 @@ router.get('/admin/clients', adminMiddleware, async (ctx) => {
 
 
 
+
+router.delete("/admin/clients/:id", async (ctx) => {
+  const id = ctx.params.id;
+
+  if (!id || isNaN(Number(id))) {
+    ctx.response.status = 400;
+    ctx.response.body = { message: "ID invalide" };
+    return;
+  }
+
+  try {
+    await db.execute("DELETE FROM clients WHERE client_id = $1", [Number(id)]);
+    ctx.response.status = 200;
+    ctx.response.body = { message: "Client supprimé avec succès" };
+  } catch (error) {
+    console.error("Erreur lors de la suppression :", error);
+    ctx.response.status = 500;
+    ctx.response.body = { message: "Erreur serveur lors de la suppression" };
+  }
+});
+
+router.post("/admin/clients", async (ctx) => {
+  try {
+    const body = await ctx.request.body({ type: "json" }).value;
+    const {
+      nom, prenom, email, mot_de_passe,
+      telephone, adresse, ville, code_postal, pays,
+      newsletter, isAdmin
+    } = body;
+
+    console.log(`Ajout d'un client par l'admin : ${email}`);
+
+    // Vérifier si l'email existe déjà
+    const existingClient = await db.queryEntry(
+      "SELECT client_id FROM clients WHERE email = $1",
+      [email]
+    );
+
+    if (existingClient) {
+      ctx.response.status = 409;
+      ctx.response.body = { error: "Cet email est déjà utilisé" };
+      return;
+    }
+
+    // Hasher le mot de passe
+    const password_hash = await get_hash(mot_de_passe);
+
+    const values = [
+      nom || "",
+      prenom || "",
+      email || "",
+      password_hash,
+      telephone || "",
+      adresse || "",
+      ville || "",
+      code_postal || "",
+      pays || "",
+      newsletter === true, // force à booléen
+      isAdmin === true     // force à booléen
+    ];
+
+    const result = await db.insertWithReturn(`
+      INSERT INTO clients (
+        nom, prenom, email, mot_de_passe, telephone, adresse, ville,
+        code_postal, pays, date_inscription, newsletter, isAdmin
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CURRENT_TIMESTAMP, $10, $11)
+      RETURNING client_id
+    `, values);
+
+    ctx.response.status = 201;
+    ctx.response.body = {
+      message: "Client ajouté avec succès",
+      clientId: result.client_id
+    };
+  } catch (error) {
+    console.error("Erreur lors de l'ajout du client :", error);
+    ctx.response.status = 500;
+    ctx.response.body = {
+      error: "Erreur serveur lors de l'ajout du client",
+      details: error.message
+    };
+  }
+});
+
+router.get('/client/infos', authorizationMiddleware, async (ctx) => {
+  try {
+    const { client_id } = ctx.state.user;
+
+    const result = await db.queryObject(`
+      SELECT 
+        client_id AS id,
+        nom,
+        prenom,
+        email,
+        telephone,
+        adresse,
+        ville,
+        code_postal,
+        pays,
+        newsletter,
+        isAdmin
+      FROM clients
+      WHERE client_id = $1
+    `, [client_id]);
+
+    if (result.rows.length === 0) {
+      ctx.response.status = 404;
+      ctx.response.body = { error: "Client introuvable" };
+      return;
+    }
+
+    const client = result.rows[0];
+
+    const formattedClient = {
+      id: client.id,
+      nom: client.nom,
+      prenom: client.prenom,
+      email: client.email,
+      telephone: client.telephone,
+      adresse: client.adresse,
+      ville: client.ville,
+      code_postal: client.code_postal,
+      pays: client.pays,
+      newsletter: client.newsletter,
+      isAdmin: client.isadmin
+    };
+
+    ctx.response.status = 200;
+    ctx.response.body = formattedClient;
+
+  } catch (error) {
+    console.error("Erreur lors de la récupération du client :", error);
+    ctx.response.status = 500;
+    ctx.response.body = { error: "Erreur serveur" };
+  }
+});
+
+
+router.post("/api/reservations", async (ctx) => {
+  try {
+    const body = await ctx.request.body({ type: "json" }).value;
+    const {
+      client_id,
+      pays_id,
+      date_depart,
+      date_retour,
+      nb_adultes,
+      nb_enfants,
+      prix_total,
+      statut
+    } = body;
+
+    console.log(`Ajout d'une réservation : client ${client_id} -> pays ${pays_id}`);
+
+    // Vérification simple des champs requis
+    if (!client_id || !pays_id || !date_depart || !statut) {
+      ctx.response.status = 400;
+      ctx.response.body = { error: "Champs requis manquants." };
+      return;
+    }
+
+    const values = [
+      client_id,
+      pays_id,
+      date_depart,
+      date_retour || null,
+      nb_adultes ?? 0,
+      nb_enfants ?? 0,
+      prix_total,
+      statut
+    ];
+     // Vérification de l'existence du client
+    const client = await db.queryEntries("SELECT * FROM clients WHERE client_id = $1", [client_id]);
+    if (client.rowCount === 0) {
+      ctx.status = 400;
+      ctx.body = { message: "Client inexistant" };
+      return;
+
+    }
+  
+    // Vérification de l'existence du voyage
+    const voyage = await db.queryEntries("SELECT * FROM pays WHERE pays_id = $1", [pays_id]);
+    if (voyage.rowCount === 0) {
+      ctx.status = 400;
+      ctx.body = { message: "Pays inexistant" };
+      return;
+    }
+
+
+    console.log("Valeurs de la réservation :", values);
+    const result = await db.insertWithReturn(`
+      INSERT INTO reservations (
+        client_id, pays_id, date_depart, date_retour,
+        nb_adultes, nb_enfants,prix_total, statut
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7,$8)
+      RETURNING reservation_id
+    `, values);
+
+    console.log(`Réservation ajoutée avec ID: ${result.reservation_id}`);
+
+    ctx.response.status = 201;
+    ctx.response.body = {
+      message: "Réservation ajoutée avec succès",
+      reservationId: result.reservation_id
+    };
+
+  } catch (error) {
+    console.error("Erreur lors de l'ajout de la réservation :", error);
+    ctx.response.status = 500;
+    ctx.response.body = {
+      error: "Erreur serveur lors de l'ajout de la réservation",
+      details: error.message
+    };
+  }
+});
+
+router.delete("/api/reservations/:id", async (ctx) => {
+    const id = ctx.params.id;
+
+
+    if (!id || isNaN(Number(id))) {
+      ctx.response.status = 400;
+      ctx.response.body = { message: "ID invalide" };
+      return;
+    }
+    console.log(`Suppression de la réservation : ${id}`);
+
+    try {
+      await db.execute("DELETE FROM reservations WHERE reservation_id = $1", [Number(id)]);
+      ctx.response.status = 200;
+      ctx.response.body = { message: "Résérvation supprimée avec succès" };
+    } catch (error) {
+      console.error("Erreur lors de la suppression :", error);
+      ctx.response.status = 500;
+      ctx.response.body = { message: "Erreur serveur lors de la suppression" };
+    }
+});
+
+router.get("/destination/:id", async (ctx) => {
+  try {
+    const id = ctx.params.id;
+    console.log("Tentative de récupération du pays avec id:", id);
+    // Récupérer les infos du pays
+    const pays = await db.queryEntry(`
+      SELECT 
+        pays_id AS id,
+        nom,
+        prix_sejour,
+        images_url,
+        description,
+        estpopulaire
+      FROM pays
+      WHERE pays_id = $1
+    `, [id]);
+    console.log("Destination récupérée:", pays);
+
+    if (!pays) {
+      ctx.response.status = 404;
+      ctx.response.body = { error: "Destination non trouvée" };
+      return;
+    }
+
+    // Récupérer les services disponibles pour ce pays
+    const services = await db.queryEntries(`
+      SELECT 
+        s.service_id AS id,
+        s.nom,
+        ts.prix_adulte,
+        ts.prix_enfant
+      FROM services s
+      JOIN tarifs_services ts ON s.service_id = ts.service_id
+      WHERE ts.pays_id = $1
+    `, [id]);
+
+    ctx.response.body = {
+      destination: {
+        id: pays.id,
+        nom: pays.nom,
+        prix_sejour: pays.prix_sejour,
+        image: pays.images_url,
+        description: pays.description
+      },
+      services
+    };
+    console.log("Services récupérés:", services);
+  } catch (error) {
+    console.error("Erreur dans la route /destination/:id :", error);
+    ctx.response.status = 500;
+    ctx.response.body = { error: "Erreur serveur" };
+  }
+});
+
+
+
+
+router.get("/destinations/populaires", async (ctx) => {
+  try {
+    const result = await db.queryEntries(`
+    
+      SELECT 
+        pays_id AS id,
+        nom,
+        images_url AS images_url,
+        description
+      FROM pays
+      WHERE estpopulaire = true
+      ORDER BY nom ASC
+    `);
+
+    
+
+    console.log("Destinations populaires récupérées:", result);
+
+    ctx.response.status = 200;
+    ctx.response.body = result;
+  } catch (error) {
+    console.error("Erreur récupération destinations populaires :", error);
+    ctx.response.status = 500;
+    ctx.response.body = { message: "Erreur serveur." };
+  }
+});
+
+router.post("/confirm-reservations", async (ctx) => {
+  try {
+    const { client_id } = await ctx.request.body().value;
+
+    if (!client_id) {
+      ctx.response.status = 400;
+      ctx.response.body = { error: "client_id est requis" };
+      return;
+    }
+
+    const result = await db.queryEntries(`
+      UPDATE reservations
+      SET statut = 'Confirmée'
+      WHERE client_id = $1
+    `, [client_id]);
+
+    ctx.response.status = 200;
+    ctx.response.body = { message: "Réservations confirmées" };
+  } catch (error) {
+    console.error("Erreur lors de la confirmation:", error);
+    ctx.response.status = 500;
+    ctx.response.body = { error: "Erreur lors de la confirmation" };
+  }
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // Configuration CORS
 app.use(oakCors({
-  origin: ["http://localhost:8080", "http://127.0.0.1:8080"],
+  origin: ["https://localhost:8080", "https://127.0.0.1:8080"],
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
   credentials: true
 }));
+
+
 
 app.use(router.routes());
 app.use(router.allowedMethods());

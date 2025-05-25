@@ -29,7 +29,7 @@ function checkAdminAuthentication() {
   }
   
   // Vérifier auprès du serveur si le token est valide et appartient à un admin
-  fetch("http://localhost:3000/admin/check-auth", {
+  fetch("https://localhost:3000/admin/check-auth", {
     method: "GET",
     headers: {
       "Authorization": `Bearer ${token}`,
@@ -74,7 +74,7 @@ function loadDashboardStats() {
     return;
   }
   
-  fetch("http://localhost:3000/admin/stats", {
+  fetch("https://localhost:3000/admin/stats", {
     method: "GET",
     headers: {
       "Authorization": `Bearer ${token}`,
@@ -145,7 +145,7 @@ function loadRecentReservations() {
     return;
   }
   
-  fetch("http://localhost:3000/admin/reservations/recentes", {
+  fetch("https://localhost:3000/admin/reservations/recentes", {
     method: "GET",
     headers: {
       "Authorization": `Bearer ${token}`,
@@ -171,7 +171,7 @@ function loadRecentReservations() {
           <td>${r.client}</td>
           <td>${r.destination}</td>
           <td>${formatDate(r.date)}</td>
-          <td><span class="status-badge ${getStatusClass(r.statut)}">${r.statut}</span></td>
+          <td>${r.statut}</td>
           <td>${r.prix} €</td>
         </tr>
       `;
@@ -216,7 +216,7 @@ function loadRecentMessages() {
     return;
   }
   
-  fetch("http://localhost:3000/admin/messages/recents", {
+  fetch("https://localhost:3000/admin/messages/recents", {
     method: "GET",
     headers: {
       "Authorization": `Bearer ${token}`,
@@ -260,7 +260,7 @@ function loadRecentMessages() {
 function logoutAdmin() {
   const token = localStorage.getItem("auth_token");
   
-  fetch("http://localhost:3000/logout", { 
+  fetch("https://localhost:3000/logout", { 
     method: "POST",
     headers: {
       "Authorization": `Bearer ${token}`,
@@ -382,7 +382,7 @@ function submitNewDestination(form) {
   };
   
   // Envoyer les données au serveur (endpoint à implémenter côté backend)
-  fetch("http://localhost:3000/admin/destinations", {
+  fetch("https://localhost:3000/admin/destinations", {
     method: "POST",
     headers: {
       "Authorization": `Bearer ${token}`,

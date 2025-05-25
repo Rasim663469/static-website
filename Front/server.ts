@@ -25,6 +25,15 @@ const botResponses: Record<string, string> = {
   "default": "Je ne comprends pas votre demande. Veuillez choisir une option proposée."
 };
 
+function cleanConnections() {
+  for (let i = connections.length - 1; i >= 0; i--) {
+    if (connections[i].readyState !== WebSocket.OPEN) {
+      connections.splice(i, 1);
+    }
+  }
+}
+
+
 app.use(async (ctx, next) => {
   if (ctx.request.url.pathname === "/ws") {
     try {
@@ -32,11 +41,13 @@ app.use(async (ctx, next) => {
       connections.push(ws);
       console.log(`+ WebSocket connected (${connections.length})`);
       
-      // Envoi d'un message de bienvenue
-      ws.send(JSON.stringify({
-        type: 'botResponse',
-        content: 'Connexion établie avec le serveur de chat'
-      }));
+      // Attendre que la connexion soit ouverte avant d'envoyer le message
+      ws.onopen = () => {
+        ws.send(JSON.stringify({
+          type: 'botResponse',
+          content: 'Connexion établie avec le serveur de chat'
+        }));
+      };
 
       ws.onclose = () => {
         const index = connections.indexOf(ws);
@@ -51,8 +62,10 @@ app.use(async (ctx, next) => {
         if (index !== -1) {
           connections.splice(index, 1);
         }
-        console.log(`- WebSocket error`);
+        console.log(`- WebSocket error`, error);
       };
+
+   
 
       ws.onmessage = (event) => {
         try {
@@ -63,6 +76,7 @@ app.use(async (ctx, next) => {
           // Enregistrer l'interaction dans les logs du serveur
           if (message.type === 'message') {
             console.log(`Client a choisi: ${message.content} (état: ${message.state})`);
+            cleanConnections();
             
             // Si nous voulons que le serveur puisse envoyer une réponse personnalisée
             // On peut ajouter une logique ici pour des réponses dynamiques
@@ -97,6 +111,8 @@ app.use(async (ctx, next) => {
     await next();
   }
 });
+
+
 
 // Serveur principal pour les pages HTML
 app.use(async (ctx) => {
