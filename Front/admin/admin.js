@@ -172,7 +172,7 @@ function loadRecentReservations() {
           <td>${r.destination}</td>
           <td>${formatDate(r.date)}</td>
           <td>${r.statut}</td>
-          <td>${r.prix} €</td>
+          <td>${r.prix_total} €</td>
         </tr>
       `;
       tbody.innerHTML += row;

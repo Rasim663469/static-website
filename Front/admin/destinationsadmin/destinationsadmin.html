@@ -21,13 +21,8 @@
         <ul>
           <li><a href="../dashboard.html"><i class="fas fa-tachometer-alt"></i> Tableau de bord</a></li>
           <li class="active"><a href="destinations.html"><i class="fas fa-map-marked-alt"></i> Destinations</a></li>
-            <a href="../reservationsadmin/reservationsadmin.html" data-section="reservations"><i class="fas fa-calendar-check"></i> Réservations</a>
-          </li>
-          <li>
-            <a href="../clientsadmin/clientsadmin.html" data-section="clients"><i class="fas fa-users"></i> Clients</a>
-          </li>
-          </li>
-        </ul>
+          <li><a href="../reservationsadmin/reservationsadmin.html"><i class="fas fa-calendar-check"></i> Réservations</a></li>
+          <li><a href="../clientsadmin/clientsadmin.html"><i class="fas fa-users"></i> Clients</a></li>
         </ul>
       </nav>
     </aside>
@@ -36,6 +31,7 @@
     <main class="admin-content">
       <header class="admin-header">
         <h1>Liste des destinations</h1>
+        <button onclick="openModal()" class="btn-ajouter-pays">Ajouter une destination</button>
         <a href="../dashboard.html" class="admin-go-to-site"><i class="fas fa-arrow-left"></i> Retour</a>
       </header>
 
@@ -53,17 +49,53 @@
               <tr>
                 <th>ID</th>
                 <th>Nom du pays</th>
-                <th>Prix sejour</th>
-                <th>Image Url </th>
+                <th>Prix séjour</th>
+                <th>Image URL</th>
                 <th>Description</th>
-                <th>EstPopulaire</th>
-                
+                <th>Populaire</th>
+                <th>Actions</th>
               </tr>
             </thead>
+
+            
+
             <tbody id="destinationsTableBody">
-  
+              <!-- Destinations chargées dynamiquement -->
             </tbody>
+
           </table>
+          
+
+          <!-- Modal -->
+          <div id="paysModal" class="modal">
+            <div class="modal-content">
+              <span class="close-modal">&times;</span>
+              <form id="paysForm">
+                <label>Nom du pays :</label>
+                <input type="text" id="paysNom" required>
+              
+                <label>Prix du séjour (€) :</label>
+                <input type="number" step="0.01" id="paysPrixSejour" required>
+              
+                <label>Image URL :</label>
+                <input type="url" id="paysImageURL">
+              
+                <label>Description :</label>
+                <textarea id="paysDescription"></textarea>
+              
+                <label>
+                  <input type="checkbox" id="paysEstPopulaire">
+                  Destination populaire
+                </label>
+              
+                <div class="modal-buttons">
+                  <button type="submit">Valider</button>
+                  <button type="button" class="cancel-btn">Annuler</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
         </div>
       </section>
     </main>

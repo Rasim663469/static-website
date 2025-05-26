@@ -1,4 +1,3 @@
-/* === RESET & BASE STYLES === */
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -17,19 +16,19 @@ html, body {
   background-repeat: no-repeat;
   background-position: center;
   background-attachment: fixed;
-  background-color: #f0f8ff; /* Bleu très pâle comme fallback */
+  background-color: #f0f8ff; 
   color: #333;
   scroll-behavior: smooth;
 }
 
-/* === VARIABLES DE COULEUR === */
+
 :root {
-  --primary: #0cb8b6; /* Turquoise principal */
-  --primary-dark: #0a9492; /* Turquoise foncé */
-  --primary-light: #7feced; /* Turquoise clair */
-  --accent: #ff9c5b; /* Orange corail pour contraste */
-  --light: #f8f9fa; /* Blanc cassé */
-  --dark: #2c3e50; /* Bleu très foncé */
+  --primary: #0cb8b6; 
+  --primary-dark: #0a9492; 
+  --primary-light: #7feced; 
+  --accent: #ff9c5b; 
+  --light: #f8f9fa; 
+  --dark: #2c3e50; 
   --text-light: #ffffff;
   --text-dark: #343a40;
   --gradient-primary: linear-gradient(135deg, var(--primary), var(--primary-light));
@@ -171,7 +170,7 @@ section {
 }
 
 /*Commande */
-/* Remplacer les styles existants pour #toggleButton par : */
+
 .cart-btn {
   background-color: transparent;
   border: none;
@@ -191,7 +190,7 @@ section {
   transform: scale(1.1);
 }
 
-/* Ajouter un indicateur de quantité optionnel */
+
 .cart-count {
   position: absolute;
   top: -5px;
@@ -2214,34 +2213,74 @@ input::placeholder {
   box-shadow: var(--shadow-strong);
 }
 
-/* Exemple de contenu dans la carte */
+
+.reservations-section {
+  padding: 2rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.section-title {
+  text-align: center;
+  margin-bottom: 2rem;
+  color: #2c3e50;
+  font-size: 2rem;
+}
+
+.reservations-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.5rem;
+  padding: 1rem;
+}
+
+.reservation-card {
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  padding: 1.5rem;
+  transition: transform 0.3s ease;
+  border: 1px solid #e0e0e0;
+}
+
+.reservation-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+}
+
 .reservation-card h3 {
+  color: #3498db;
+  margin-top: 0;
+  margin-bottom: 1rem;
   font-size: 1.3rem;
-  font-weight: 600;
-  color: var(--primary);
-  margin-bottom: 12px;
 }
 
 .reservation-card p {
-  font-size: 1rem;
+  margin: 0.5rem 0;
   color: #555;
-  line-height: 1.4;
-  margin-bottom: 8px;
 }
 
-/* Responsive : réduire les marges sur petits écrans */
-@media (max-width: 576px) {
-  .main-content {
-    margin: 40px 15px 60px;
-    padding: 0 15px;
-  }
-  
-  .section-title {
-    font-size: 1.6rem;
-    margin-bottom: 20px;
-  }
-  
-  .reservations-container {
-    grid-template-columns: 1fr;
-  }
+.status {
+  display: inline-block;
+  padding: 0.3rem 0.6rem;
+  border-radius: 20px;
+  font-weight: 500;
+  margin-top: 1rem;
+}
+
+.status.confirmed {
+  background-color: #d4edda;
+  color: #155724;
+}
+
+.error-message {
+  color: #721c24;
+  background-color: #f8d7da;
+  padding: 1rem;
+  border-radius: 5px;
+  text-align: center;
+}
+.reservations-wrapper {
+  width: 100%;
+  overflow: hidden;
 }

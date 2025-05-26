@@ -2,7 +2,7 @@ function Login() {
   let username = document.getElementById("username").value;
   let password = document.getElementById("password").value;
 
-  // Validation basique côté client
+  // Validation client
   if (!username || !password) {
     alert("Veuillez remplir tous les champs");
     return;
@@ -13,9 +13,6 @@ function Login() {
     password: password,
   };
 
-  // Version corrigée de la partie critique de login.js
-
-  // Version avec débogage détaillé pour login.js
 
   fetch("https://localhost:3000/login", {
     method: "POST",

@@ -1,12 +1,3 @@
-/**
- * Mirage Voyages - Script principal
- * Ce script gère toutes les interactions utilisateur:
- * - Menu de navigation 
- * - Carrousel de destinations
- * - Fonctionnalité de chat avec WebSocket
- * - Animations au défilement
- * - Formulaire newsletter
- */
 document.addEventListener('DOMContentLoaded', function() {
 
   // ----- Verif
@@ -64,7 +55,7 @@ document.addEventListener('DOMContentLoaded', function() {
       const card = document.createElement("div");
       card.className = "destination-card";
       card.innerHTML = `
-        <img src="${dest.images_url}" alt="${dest.nom}" />
+        
         <div class="destination-info">
           <h3>${dest.nom}</h3>
           <p>${dest.description || "Découvrez " + dest.nom + " avec nous"}</p>
@@ -88,7 +79,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
   
 
-  // ----- CARROUSEL DE DESTINATIONS -----
+  //CARROUSEL DE DESTINATIONS 
   const carouselSlide = document.querySelector('#carousel-slide-all');
 
   const prevBtn = document.querySelector('.carousel-control.prev');
@@ -97,7 +88,7 @@ document.addEventListener('DOMContentLoaded', function() {
   
   if (carouselSlide && prevBtn && nextBtn && cards.length > 0) {
     let counter = 0;
-    const size = cards[0].clientWidth + 30; // Largeur + gap
+    const size = cards[0].clientWidth + 30; 
     
     // Configurer le style initial pour le défilement horizontal
     carouselSlide.style.display = 'flex';
@@ -122,7 +113,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Adaptation pour le responsive
     function resetCarousel() {
       if (window.innerWidth <= 768) {
-        // En mobile, reset le carousel
+        
         carouselSlide.style.transform = 'translateX(0)';
         carouselSlide.style.transition = 'none';
         counter = 0;
@@ -132,15 +123,11 @@ document.addEventListener('DOMContentLoaded', function() {
     window.addEventListener('resize', resetCarousel);
   }
 
-  // ----- SYSTÈME DE CHAT AVEC WEBSOCKET -----
-  // Vérifier si l'utilisateur est connecté en récupérant le token (si utilisé)
-  const token = localStorage.getItem('auth_token');
+
   
-  // Redirection conditionnelle selon le token (si utilisé)
-  // if (token) {
-  //   window.location.href = '/index.html';  
-  // }
   
+  
+  //WEB SOCKET
   // Vérifier si le serveur utilise ws:// ou wss://
   const serverUrl = window.location.protocol === 'https:' 
     ? 'wss://localhost:8080/ws' 
@@ -162,7 +149,7 @@ document.addEventListener('DOMContentLoaded', function() {
   const chatInput = document.getElementById('chat-input');
   const sendMessage = document.getElementById('send-message');
   
-  // Définir les options de réponses prédéfinies (si utilisées)
+  // Définir les options de réponses prédéfinies
   const predefinedResponses = {
     initial: ["Bonjour, j'aimerais des informations", "J'ai un problème technique", "Je voudrais prendre rendez-vous"],
     
@@ -179,7 +166,7 @@ document.addEventListener('DOMContentLoaded', function() {
     "Cette semaine": ["Lundi", "Mercredi", "Vendredi", "Retour"],
     "La semaine prochaine": ["Lundi prochain", "Mercredi prochain", "Vendredi prochain", "Retour"],
     
-    // Réponses génériques pour les options terminales
+    
     "Services web": ["Merci pour votre intérêt pour nos services web. Un conseiller vous contactera bientôt.", "Retour"],
     "Services design": ["Merci pour votre intérêt pour nos services design. Un conseiller vous contactera bientôt.", "Retour"],
     "Services mobiles": ["Merci pour votre intérêt pour nos services mobiles. Un conseiller vous contactera bientôt.", "Retour"],
@@ -202,7 +189,7 @@ document.addEventListener('DOMContentLoaded', function() {
     "Mercredi prochain": ["Votre rendez-vous a été pris en compte pour mercredi prochain. Vous recevrez une confirmation par email.", "Retour à l'accueil"],
     "Vendredi prochain": ["Votre rendez-vous a été pris en compte pour vendredi prochain. Vous recevrez une confirmation par email.", "Retour à l'accueil"],
     
-    // Options pour retourner aux différents menus
+    
     "Retour": ["Bonjour, j'aimerais des informations", "J'ai un problème technique", "Je voudrais prendre rendez-vous"],
     "Retour à l'accueil": ["Bonjour, j'aimerais des informations", "J'ai un problème technique", "Je voudrais prendre rendez-vous"]
   };
@@ -210,36 +197,52 @@ document.addEventListener('DOMContentLoaded', function() {
   // État actuel du chat
   let currentState = "initial";
   let chatHistory = [];
+
   
-  // Fonction pour afficher les messages dans le chat
+  
   function displayMessage(content, type) {
     const messageDiv = document.createElement('div');
     messageDiv.classList.add('message', type);
-    
+
     const messageContent = document.createElement('div');
     messageContent.classList.add('message-content');
     messageContent.textContent = content;
-    
+
     messageDiv.appendChild(messageContent);
     chatMessages.appendChild(messageDiv);
-    
-    // Scroll to bottom
+
     chatMessages.scrollTop = chatMessages.scrollHeight;
-    
-    // Pour le système de websocket, on peut ajouter l'enregistrement du message
+
     if (type === 'user' && socket && socket.readyState === WebSocket.OPEN) {
+      // Envoyer le message dans le format attendu par le serveur
       socket.send(JSON.stringify({
+        client_id: getUserId(), 
+        est_client: true,
+        contenu: content,
+        
         type: 'message',
-        content: content,
         state: currentState
       }));
     }
-    
-    // On ajoute à l'historique
+
     chatHistory.push({
       text: content,
       isBot: type === 'assistant'
     });
+  }
+
+  // Ajoutez cette fonction pour récupérer l'ID utilisateur
+  function getUserId() {
+    const token = localStorage.getItem("auth_token");
+    if (!token) return null;
+
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      return payload.userId || null;
+    } catch (e) {
+      console.error("Erreur de décodage du token:", e);
+      return null;
+    }
   }
   
   // Fonction pour afficher les boutons de réponse prédéfinie (si utilisés)
@@ -272,7 +275,7 @@ document.addEventListener('DOMContentLoaded', function() {
           currentState = response;
         }
         
-        // Si une réponse bot est disponible pour cette option (c'est une option finale)
+        // Si une réponse bot est disponible pour cette option 
         if (predefinedResponses[response] && 
             predefinedResponses[response][0] && 
             (predefinedResponses[response][0].includes("Votre rendez-vous") || 
@@ -333,10 +336,16 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
   
-  // ----- GESTION DE LA FENÊTRE DE CHAT -----
+  // GESTION DE LA FENÊTRE DE CHAT 
   if (chatButton && chatContainer && closeChat) {
-    // Ouvrir la fenêtre de chat lorsque le bouton "Chat" est cliqué
+
+    // Ouvrir la fenêtre de chat lorsque le bouton Chat est cliqué
     chatButton.addEventListener('click', () => {
+      const token = localStorage.getItem("auth_token");
+      if (!token) {
+        window.location.href = "/login.html";
+        return;
+      }
       chatContainer.style.display = 'block';
       
       // Si c'est la première ouverture et qu'on utilise les réponses prédéfinies
@@ -352,8 +361,8 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
   
-  // ----- FONCTIONNALITÉ DE CHAT SIMPLE -----
-  // Envoyer un message dans le chat (méthode simple sans websocket)
+  //FONCTIONNALITÉ DE CHAT SIMPLE 
+  
   if (chatInput && sendMessage && chatMessages) {
     sendMessage.addEventListener('click', sendUserMessage);
     chatInput.addEventListener('keypress', function(e) {
@@ -387,7 +396,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   }
 
-  // ----- ANIMATIONS AU DÉFILEMENT -----
+  //ANIMATIONS AU DÉFILEMENT
   const animateOnScroll = () => {
     const elements = document.querySelectorAll('.service-card, .destination-card, .testimonial, .newsletter-container');
     
@@ -406,21 +415,21 @@ document.addEventListener('DOMContentLoaded', function() {
   // Déclencher une fois au chargement initial
   setTimeout(animateOnScroll, 300);
 
-  // ----- FORMULAIRE NEWSLETTER -----
+  //FORMULAIRE NEWSLETTER
   const newsletterForm = document.querySelector('.newsletter-form');
   if (newsletterForm) {
     newsletterForm.addEventListener('submit', function(e) {
       e.preventDefault();
       const emailInput = this.querySelector('input[type="email"]');
       if (emailInput.value.trim() !== '') {
-        // Create confirmation message
+        
         const confirmationMsg = document.createElement('p');
         confirmationMsg.textContent = 'Merci pour votre inscription!';
         confirmationMsg.style.color = 'var(--primary)';
         confirmationMsg.style.fontWeight = 'bold';
         confirmationMsg.style.marginTop = '15px';
         
-        // Replace form with confirmation
+        
         this.innerHTML = '';
         this.appendChild(confirmationMsg);
       }

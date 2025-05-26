@@ -6,7 +6,6 @@ import * as bcrypt from "https://deno.land/x/bcrypt@v0.4.1/mod.ts";
 import { create, verify } from "https://deno.land/x/djwt@v2.9/mod.ts";
 import { Client } from "https://deno.land/x/postgres@v0.17.0/mod.ts";
 
-import { serveTls } from "https://deno.land/std/http/server.ts";
 
 
 
@@ -114,18 +113,18 @@ class Database {
     }
   }
 }
-// Initialiser la base de données
+
 const db = new Database(POSTGRES_URL);
 console.log(POSTGRES_URL);
 
-// Vérification de la connexion à la base de données
+
 db.connect().then(() => {
-  console.log("✅ Connexion à la base de données réussie");
+  console.log("Connexion à la base de données réussie");
   return db.queryValue("SELECT current_database(), current_user");
 }).then((result) => {
   console.log(`Base de données: ${result[0]}, Utilisateur: ${result[1]}`);
 }).catch(error => {
-  console.error("❌ Erreur de connexion à la base de données:", error);
+  console.error(" Erreur de connexion à la base de données:", error);
 });
 
 const router = new Router();
@@ -176,7 +175,7 @@ router.post("/login", async (ctx) => {
     const { email, password } = body;
     console.log(`login attempt : ${email}`);
 
-    // Chercher l'utilisateur dans la table clients, incluant isAdmin
+    // Chercher l'utilisateur dans la table clients
     const user = await db.queryEntry(`
       SELECT client_id AS id, nom, prenom, email, mot_de_passe, isAdmin
       FROM clients
@@ -238,10 +237,10 @@ router.post("/login", async (ctx) => {
 
 
 
-// Route d'inscription modifiée pour Oak v12.6.1
+// Route d'inscription 
 router.post("/register", async (ctx) => {
   try {
-    // Nouvelle façon d'accéder au corps de la requête dans Oak v12.6.1+
+    
     const body = await ctx.request.body().value;
     const { nom, prenom, email, password, telephone, adresse, ville, code_postal, pays } = body;
 
@@ -254,7 +253,7 @@ router.post("/register", async (ctx) => {
     
     if (existingClient) {
       console.log(`Email ${email} déjà utilisé`);
-      ctx.response.status = 409; // Conflict
+      ctx.response.status = 409; 
       ctx.response.body = { error: "Cet email est déjà utilisé" };
       return;
     }
@@ -277,7 +276,7 @@ router.post("/register", async (ctx) => {
     
     console.log("Valeurs d'inscription:", values);
     
-    // Utiliser la nouvelle méthode avec transaction explicite
+    
     const result = await db.insertWithReturn(`
       INSERT INTO clients (
         nom, prenom, email, mot_de_passe, telephone, adresse, ville, 
@@ -289,19 +288,14 @@ router.post("/register", async (ctx) => {
     
     console.log(`Client inséré avec ID: ${result.client_id}`);
     
-    // Vérifier immédiatement que le client a bien été inséré
+    // Vérifier que le client a bien été inséré
     const verificationClient = await db.queryEntry(`
     SELECT client_id, nom, prenom, email 
     FROM clients 
     WHERE client_id = $1
    `, [result.client_id]);
   
-    // Vérification plus sûre
-    if (verificationClient) {
-      console.log("Vérification après insertion:", verificationClient);
-    } else {
-      console.log("Avertissement: Client inséré mais non retrouvé lors de la vérification");
-    }
+   
 
     ctx.response.status = 201;
     ctx.response.body = { 
@@ -323,7 +317,7 @@ const authorizationMiddleware = async (ctx: Context, next: () => Promise<unknown
   const cookie = ctx.request.headers.get("cookie");
   const authHeader = ctx.request.headers.get("Authorization");
   
-  // Récupérer le token soit du cookie, soit du header Authorization
+  // Récupérer le token soit du cookie
   let authToken;
   if (cookie?.includes("auth_token=")) {
     authToken = cookie.split("; ").find(row => row.startsWith("auth_token="))?.split('=')[1];
@@ -376,7 +370,7 @@ router.get("/admin/check-auth", async (ctx) => {
     const cookie = ctx.request.headers.get("cookie");
     const authHeader = ctx.request.headers.get("Authorization");
     
-    // Récupérer le token soit du cookie, soit du header Authorization
+    // Récupérer le token soit du cookie
     let authToken;
     if (cookie?.includes("auth_token=")) {
       authToken = cookie.split("; ").find(row => row.startsWith("auth_token="))?.split('=')[1];
@@ -454,7 +448,7 @@ router.get("/client/check-auth", async (ctx) => {
   }
 });
 
-// Ajouter la route de déconnexion
+// Déconnexion
 router.post("/logout", (ctx) => {
   // Effacer le cookie d'authentification
   ctx.response.headers.set("Set-Cookie", "auth_token=; HttpOnly; SameSite=Strict; Max-Age=0");
@@ -464,21 +458,21 @@ router.post("/logout", (ctx) => {
 
 router.get('/admin/stats', adminMiddleware, async (ctx) => {
   try {
-    // Nouvelle requête unifiée optimisée pour PostgreSQL
+    
     const stats = await db.queryEntry(`
       SELECT 
         (SELECT COUNT(*) FROM reservations) AS total_reservations,
         (SELECT COUNT(*) FROM clients) AS total_clients,
         (SELECT COUNT(*) FROM pays) AS total_pays, 
-        (SELECT COALESCE(SUM(prix_total), 0) FROM reservation_prix_total) AS total_revenues
+        (SELECT COALESCE(SUM(prix_total), 0) FROM reservations WHERE statut='Confirmée') AS total_revenues
     `);
 
     // Formatage des résultats
     const formattedStats = {
       totalReservations: Number(stats.total_reservations),
       totalClients: Number(stats.total_clients),
-      totalDestinations: Number(stats.total_pays), // On utilise maintenant 'voyages' au lieu de 'destinations'
-      totalRevenues: Number(stats.total_revenues)     // Prix calculé via la vue reservation_prix_total
+      totalDestinations: Number(stats.total_pays), 
+      totalRevenues: Number(stats.total_revenues)     
     };
 
     console.log(`Stats adminPanel:`, formattedStats);
@@ -578,7 +572,7 @@ router.get("/client/reservationsConfirmées", async (ctx) => {
 
 router.get('/admin/reservations/recentes', adminMiddleware, async (ctx) => {
   try {
-    // Adaptation pour PostgreSQL: concaténation de chaînes avec ||
+    
     const reservations = await db.queryEntries(`
       SELECT 
         r.reservation_id AS id, 
@@ -596,10 +590,10 @@ router.get('/admin/reservations/recentes', adminMiddleware, async (ctx) => {
       LIMIT 5
     `);
 
-    // Définir les headers pour éviter les problèmes CORS si nécessaire
+    
     ctx.response.headers.set('Content-Type', 'application/json');
     
-    // Renvoyer une réponse structurée
+    // Renvoyer une réponse 
     ctx.response.body = {
       success: true,
       data: reservations,
@@ -609,7 +603,7 @@ router.get('/admin/reservations/recentes', adminMiddleware, async (ctx) => {
   } catch (error) {
     console.error("Erreur lors de la récupération des réservations récentes:", error);
     
-    // En cas d'erreur, renvoyer un statut d'erreur et un message
+    // En cas d'erreur
     ctx.response.status = 500;
     ctx.response.body = {
       success: false,
@@ -825,8 +819,8 @@ router.post("/admin/clients", async (ctx) => {
       ville || "",
       code_postal || "",
       pays || "",
-      newsletter === true, // force à booléen
-      isAdmin === true     // force à booléen
+      newsletter === true, 
+      isAdmin === true     
     ];
 
     const result = await db.insertWithReturn(`
@@ -923,7 +917,7 @@ router.post("/api/reservations", async (ctx) => {
 
     console.log(`Ajout d'une réservation : client ${client_id} -> pays ${pays_id}`);
 
-    // Vérification simple des champs requis
+    // Vérification des champs requis
     if (!client_id || !pays_id || !date_depart || !statut) {
       ctx.response.status = 400;
       ctx.response.body = { error: "Champs requis manquants." };
@@ -1062,6 +1056,26 @@ router.get("/destination/:id", async (ctx) => {
   }
 });
 
+router.delete("/admin/destinations/:id", async (ctx) => {
+  const id = ctx.params.id;
+
+  if (!id || isNaN(Number(id))) {
+    ctx.response.status = 400;
+    ctx.response.body = { message: "ID invalide" };
+    return;
+  }
+
+  try {
+    await db.execute("DELETE FROM pays WHERE pays_id = $1", [Number(id)]);
+    ctx.response.status = 200;
+    ctx.response.body = { message: "Destination supprimée avec succès" };
+  } catch (error) {
+    console.error("Erreur lors de la suppression de la destination :", error);
+    ctx.response.status = 500;
+    ctx.response.body = { message: "Erreur serveur lors de la suppression" };
+  }
+});
+
 
 
 
@@ -1116,19 +1130,6 @@ router.post("/confirm-reservations", async (ctx) => {
     ctx.response.body = { error: "Erreur lors de la confirmation" };
   }
 });
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 // Configuration CORS

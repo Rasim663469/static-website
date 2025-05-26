@@ -37,6 +37,7 @@ async function loadDestinationData() {
 
 }
 
+
 // Affichage des données
 function displayDestinationData(data) {
   const { destination, services } = data;
@@ -60,7 +61,7 @@ function displayDestinationData(data) {
   if (descName) descName.textContent = destination.nom;
   if (descText) descText.textContent = destination.description;
 
-  // ✅ 3. Insertion de l'image dans la section détails
+  // 3. Insertion de l'image dans la section détails
   const detailsContainer = document.querySelector('.details-container');
   const highlightsList = document.querySelector('.destination-highlights');
 
@@ -70,25 +71,22 @@ function displayDestinationData(data) {
     stayPriceElement.textContent = `${parseFloat(destination.prix_sejour).toFixed(2)}€`;
   }
 
-
   if (detailsContainer && highlightsList && destination.image) {
     const imageElement = document.createElement('img');
     imageElement.src = destination.image;
     imageElement.alt = `Image de ${destination.nom}`;
-    imageElement.classList.add('destination-detail-image'); // pour styliser si besoin
+    imageElement.classList.add('destination-detail-image');
     detailsContainer.insertBefore(imageElement, highlightsList);
   }
-  const prixParNuit = parseFloat(destination.prix_sejour);
 
+  // 4. Afficher les services IMMÉDIATEMENT
+  renderServices(services);
+
+  // 5. Gestion des dates (optionnel - seulement si nécessaire pour le calcul du prix)
+  const prixParNuit = parseFloat(destination.prix_sejour);
   document.getElementById('departure-date').addEventListener('change', () => updateStayPrice(prixParNuit));
   document.getElementById('return-date').addEventListener('change', () => updateStayPrice(prixParNuit));
-
-  // Appel initial si les dates sont déjà remplies
-  updateStayPrice(prixParNuit);
-
-
-  // 4. Affichage des services
-  renderServices(services);
+  updateStayPrice(prixParNuit); // Mise à jour initiale du prix
 }
 
 // Fonction pour calculer le nombre de nuits et mettre à jour le prix du séjour
@@ -154,6 +152,7 @@ function renderServices(services) {
 document.addEventListener('DOMContentLoaded', () => {
   console.log("DOM chargé - début du chargement des données");
   loadDestinationData();
+
 });
 // Stockage des services sélectionnés
 let selectedServices = [];
@@ -249,7 +248,7 @@ document.getElementById('reserve-button').addEventListener('click', async functi
   e.preventDefault();
 
   try {
-    // Étape 1 : Vérifier si l'utilisateur est connecté
+    // Vérifier si l'utilisateur est connecté
     const authResponse = await fetch('https://localhost:3000/client/check-auth', {
       method: 'GET',
       credentials: 'include'
@@ -265,7 +264,7 @@ document.getElementById('reserve-button').addEventListener('click', async functi
     console.log("Données d'authentification:", authData);
     const clientId = authData.user.id;
 
-    // Étape 2 : Récupérer les données de réservation
+    // Récupérer les données de réservation
     const paysId = new URLSearchParams(window.location.search).get('id');
     const dateDepart = document.getElementById('departure-date').value;
     const dateRetour = document.getElementById('return-date').value;
@@ -279,7 +278,7 @@ document.getElementById('reserve-button').addEventListener('click', async functi
       return;
     }
 
-    // Étape 3 : Envoi de la réservation
+    // Envoi de la réservation
     const reservationResponse = await fetch('https://localhost:3000/api/reservations', {
       method: 'POST',
       headers: {

@@ -136,7 +136,7 @@ document.getElementById('payment-form').addEventListener('submit', async functio
     return;
   }
 
-  // Fonction simple pour décoder la partie payload du JWT (sans validation)
+ 
   function parseJwt(token) {
     try {
       const base64Payload = token.split('.')[1];
@@ -169,7 +169,7 @@ document.getElementById('payment-form').addEventListener('submit', async functio
     }
 
     const data = await response.json();
-    alert(data.message); // Réservations confirmées
+    alert(data.message); 
   } catch (e) {
     alert('Erreur réseau');
   }
